@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14171c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ALS查詢">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>ALS 處置查詢</title>
+<meta name="claude:search" content="手機用的高級救護（ALS）處置快速查詢工具，依救護作業程序手冊分類。可搜尋藥名、處置或症狀，點開看適應症、禁忌症、劑量與步驟。輸入體重與年齡後自動計算小兒劑量。類似電子版給藥卡、藥物口袋卡。">
+<style>
+:root{
+  --bg:#f4f5f7;--card:#fff;--ink:#14171c;--sub:#5b6472;--line:#e2e5ea;
+  --accent:#c8102e;--chip:#eceef2;--chipOn:#14171c;--chipOnInk:#fff;
+  --dose:#0f7a4a;--doseBg:#e9f6ef;--warn:#b42318;--warnBg:#fdecea;
+  --online:#1d4ed8;--onlineBg:#e8efff;--legacy:#8a5a00;--legacyBg:#fff5df;
+  --calcBg:#14171c;--calcInk:#fff;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){
+    --bg:#0e1013;--card:#181b20;--ink:#eef0f3;--sub:#9aa3b0;--line:#2a2f37;
+    --accent:#ff4d5e;--chip:#22262d;--chipOn:#eef0f3;--chipOnInk:#0e1013;
+    --dose:#5fd39a;--doseBg:#11261c;--warn:#ff7a6e;--warnBg:#2a1513;
+    --online:#8fb0ff;--onlineBg:#141d33;--legacy:#f0c062;--legacyBg:#2a2210;
+    --calcBg:#eef0f3;--calcInk:#0e1013;
+  }}
+:root[data-theme=dark]{
+    --bg:#0e1013;--card:#181b20;--ink:#eef0f3;--sub:#9aa3b0;--line:#2a2f37;
+    --accent:#ff4d5e;--chip:#22262d;--chipOn:#eef0f3;--chipOnInk:#0e1013;
+    --dose:#5fd39a;--doseBg:#11261c;--warn:#ff7a6e;--warnBg:#2a1513;
+    --online:#8fb0ff;--onlineBg:#141d33;--legacy:#f0c062;--legacyBg:#2a2210;
+    --calcBg:#eef0f3;--calcInk:#0e1013;
+  }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  font-size:17px;line-height:1.55}
+button,input,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 14px 8px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;font-size:19px;letter-spacing:.5px;display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.brand i{width:22px;height:22px;border-radius:6px;background:var(--accent);display:inline-block;position:relative;flex:none}
+.brand i:before,.brand i:after{content:"";position:absolute;background:#fff;border-radius:1px}
+.brand i:before{left:9px;top:4px;width:4px;height:14px}.brand i:after{left:4px;top:9px;width:14px;height:4px}
+.back{display:none;border:0;background:var(--chip);border-radius:10px;padding:6px 12px;font-weight:600}
+body.detail .back{display:block}
+.search{margin-top:8px;position:relative}
+.search input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 40px 11px 14px;outline:none}
+.search input:focus{border-color:var(--ink)}
+.search .x{position:absolute;right:6px;top:6px;border:0;background:transparent;font-size:20px;width:32px;height:32px;color:var(--sub);display:none}
+.pt{display:flex;gap:8px;margin-top:8px;align-items:center}
+.pt label{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 10px;flex:1;min-width:0}
+.pt label span{font-size:13px;color:var(--sub);white-space:nowrap}
+.pt input{border:0;background:transparent;width:100%;min-width:0;padding:6px 0;outline:none;font-weight:700}
+.pt select{border:0;background:transparent;font-size:14px;color:var(--sub)}
+.pt .clr{border:0;background:var(--chip);border-radius:10px;padding:8px 10px;font-size:14px;white-space:nowrap}
+.cats{display:flex;gap:6px;overflow-x:auto;margin:8px -14px 0;padding:0 14px 2px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{border:0;background:var(--chip);border-radius:999px;padding:7px 14px;white-space:nowrap;font-size:15px;font-weight:600}
+.cats button.on{background:var(--chipOn);color:var(--chipOnInk)}
+body.detail .cats,body.detail .search{display:none}
+main{padding:10px 14px 40px;max-width:760px;margin:0 auto}
+.grp{font-size:13px;color:var(--accent);font-weight:800;margin:18px 2px 4px;letter-spacing:1px}
+.sub{font-size:14px;font-weight:700;margin:10px 2px 6px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.sub:after{content:"";flex:1;height:1px;background:var(--line)}
+.item{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.item .t{font-weight:700;font-size:17px}
+.item .e{font-size:13px;color:var(--sub)}
+.item .m{margin-top:4px;display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:12px;border-radius:6px;padding:1px 7px;font-weight:700}
+.b-online{background:var(--onlineBg);color:var(--online)}
+.b-peds{background:var(--doseBg);color:var(--dose)}
+.b-src{background:var(--chip);color:var(--sub);font-weight:500}
+.item .c{margin-top:6px;font-size:15px}
+.empty{text-align:center;color:var(--sub);padding:40px 0}
+.d-h{margin:4px 0 2px;font-size:23px;line-height:1.3}
+.d-e{color:var(--sub);font-size:14px}
+.calc{background:var(--calcBg);color:var(--calcInk);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:17px}
+.calc .lab{font-size:12px;opacity:.7;letter-spacing:1px;margin-bottom:2px}
+.calc .muted{opacity:.7;font-size:14px}
+.calc input{width:80px;border:0;border-radius:8px;padding:4px 8px;margin-left:6px;font-weight:700;color:#14171c}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;border-left-width:5px}
+.sec h3{margin:0 0 6px;font-size:15px;color:var(--sub);letter-spacing:.5px}
+.sec ul,.sec ol{margin:0;padding-left:22px}
+.sec li{margin:3px 0}
+.sec p{margin:0}
+.k-dose{border-left-color:var(--dose)}.k-dose h3{color:var(--dose)}
+.k-warn{border-left-color:var(--warn);background:var(--warnBg)}.k-warn h3{color:var(--warn)}
+.k-online{border-left-color:var(--online);background:var(--onlineBg)}.k-online h3{color:var(--online)}
+.k-legacy{border-left-color:var(--legacy);background:var(--legacyBg)}.k-legacy h3{color:var(--legacy)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+th{color:var(--sub);font-weight:700;font-size:13px}
+.src{margin-top:16px;font-size:13px;color:var(--sub)}
+footer{font-size:12px;color:var(--sub);text-align:center;padding:0 20px 40px;line-height:1.6}
+mark{background:#ffe27a;color:#14171c;border-radius:3px;padding:0 1px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><i></i><span>ALS 處置查詢</span></div>
+    <button class="back" id="back">‹ 返回</button>
+  </div>
+  <div class="search">
+    <input id="q" type="search" placeholder="搜尋：藥名、處置、症狀…" autocomplete="off" enterkeyhint="search">
+    <button class="x" id="qx" aria-label="清除">×</button>
+  </div>
+  <div class="pt">
+    <label><span>體重</span><input id="kg" type="number" inputmode="decimal" min="0" step="0.1" placeholder="—"><span>kg</span></label>
+    <label><span>年齡</span><input id="age" type="number" inputmode="decimal" min="0" step="1" placeholder="—">
+      <select id="ageU" aria-label="年齡單位"><option value="y">歲</option><option value="m">月</option></select></label>
+    <button class="clr" id="clr">清除</button>
+  </div>
+  <nav class="cats" id="cats"></nav>
+</header>
+<main id="main"></main>
+<footer id="foot"></footer>
+<script>
+// 資料來源：桃園市政府緊急傷病患救護作業程序手冊（113年修正核定，114年2月版）
+// 頁碼 = 手冊頁碼
+const CATS = [
+  { id: 'all', name: '全部' },
+  { id: 'gen', name: '通用' },
+  { id: 'air', name: '呼吸道' },
+  { id: 'med', name: '非創傷' },
+  { id: 'tra', name: '創傷' },
+  { id: 'spe', name: '特殊' },
+  { id: 'wild', name: '野外' },
+  { id: 'ref', name: '參考值' },
+];
+
+const f1 = (n) => (Math.round(n * 10) / 10).toString();
+const f2 = (n) => (Math.round(n * 100) / 100).toString();
+const NEED_KG = '<span class="muted">輸入體重後自動計算</span>';
+// 成人判斷：年齡 ≥18 歲，或未填年齡且體重 >40 kg；12–18 歲提醒依第二性徵判斷
+const isAdult = (p) => (p.age != null ? p.age >= 18 : p.kg > 40);
+const TEEN = (p) => (p.age != null && p.age >= 12 && p.age < 18) ? '<br><span class="muted">手冊定義小兒為出現第二性徵前；已有第二性徵依成人劑量</span>' : '';
+const NEED_AGE = '<span class="muted">輸入年齡後自動計算</span>';
+
+const ITEMS = [
+  // ───────── 通用 ─────────
+  {
+    id: 'olmc', cat: 'gen', title: '線上醫療指導', en: 'Online Medical Control',
+    kw: '線上 指導醫師 視訊 三方通話 OLMC', src: '線上一 p.27–28',
+    tags: ['online'],
+    sec: [
+      { h: '一定要申請的處置', kind: 'online', list: [
+        '<b>同步整流</b>（以<b>視訊</b>方式，取得同意後在指示下執行）',
+        '<b>移除氣切管</b>（OHCA 氣切管無法復位或完全阻塞時可免）',
+      ] },
+      { h: '申請要件', list: [
+        '本作業程序規定須取得線上醫療指導醫師許可的處置',
+        '有醫療或倫理疑義，救護人員與指揮中心均無法解決',
+        '在場醫護人員意見與救護人員相左而影響急救或送醫',
+        '特殊狀況，無法使用一般救護常規',
+      ] },
+      { h: '流程', ol: [
+        '以手機或無線電向救災救護指揮中心回報現場狀況及申請事由',
+        '指揮中心聯繫醫療指導醫師（優先為該大隊醫師）後回撥',
+        '開始三方通話並錄音；醫師認為必要時改視訊，以密錄器或手機記錄',
+        '先自我介紹（分隊、姓名、EMT 級別）與申請事由，再說明現場狀況及評估結果',
+        '依醫師指導內容處置，<b>不可逾越</b>',
+        '聯繫未果時，依現場狀況繼續急救流程，不可延誤',
+      ] },
+      { h: '紀錄', list: [
+        '電子救護紀錄表：ACLS 執行項目 → 給予藥物下拉清單點選「線上醫療指導」',
+        '備註欄註記醫師姓名、通訊過程及結果（無論是否同意或執行都要記）',
+        '返隊後製成案例',
+      ] },
+    ],
+  },
+
+  // ───────── 呼吸道 ─────────
+  {
+    id: 'ett', cat: 'air', title: '氣管內管插管', en: 'Endotracheal Intubation',
+    kw: '插管 ETT 氣管內管 喉鏡 EtCO2 EDD 呼吸衰竭', src: '呼吸道一 p.29–35',
+    tags: ['peds'],
+    sec: [
+      { h: '適應症（任一）', list: [
+        '心肺功能停止',
+        '意識昏迷（GCS＝3），經口咽呼吸道＋BVM 人工呼吸 2 分鐘後，SpO2 仍無法維持＞90%',
+        '嚴重呼吸道異物梗塞無法排除且意識喪失',
+        '氣切患者氣切管脫落或移除時',
+      ] },
+      { h: '禁忌症', kind: 'warn', list: [
+        '非意識昏迷（GCS＞3）',
+        '有喉頭反射',
+        '家屬表示拒絕插管',
+        '已簽署 DNR／預立醫療決定書不施行 CPR，或家屬已簽不施行 CPR 同意書並告知',
+      ] },
+      { h: '操作重點', list: [
+        '以 <b>1 次</b>為原則；確認位置不正確 → <b>直接改置入聲門上呼吸道</b>',
+        '給氧中斷盡量＜30 秒，減少壓胸中斷',
+        '通條勿凸出，離管前端 1 cm',
+        '氣囊穿過聲帶 1–2.5 cm；成人固定 <b>19–23 cm</b>；氣囊打 <b>8–10 mL</b>',
+        '看不到聲帶：重新嗅吸姿勢、枕部墊高約 10 cm、壓低視線、必要時環狀軟骨按壓（不建議例行）',
+        '看得到聲帶但置入阻力大：換小 0.5 mm',
+      ] },
+      { h: '位置確認', list: [
+        '初級：看到聲帶插入、雙側胸部起伏、聽診上腹 → 兩側肺底 → 肺尖',
+        '次級：EDD 回彈，或 EtCO2 有波形及數值',
+        '上腹咕嚕聲且胸部無起伏 → 食道 → 立即移除改聲門上',
+        '左側聽不到 → 過深進右支氣管 → 消氣外拔再固定',
+        '<b>每次移動病人後都要再確認</b>',
+      ] },
+      { h: 'EtCO2', list: [
+        '有生命徵象：35–45 mmHg',
+        'CPR 中應 ≥10 mmHg；＜10 → 改善壓胸品質、換手、確認管路位置',
+        '突然 ≥40 mmHg 且出現 6 個以上正常波形 → 可能 ROSC',
+      ] },
+      { h: '固定後通氣', list: [
+        '每 6 秒 1 口（單人 CPR 依 30：2）',
+        '通氣異常依序排除：位移（19–23 cm）→ 痰阻塞／凹折／氣囊破（抽吸或移除）→ 氣胸 → 換甦醒球 → 仍異常即移除改聲門上',
+      ] },
+      { h: '兒童', list: [
+        '建議直式葉片',
+        '＞8 歲用有氣囊管；＜8 歲用無氣囊管',
+        '無氣囊內徑＝(歲÷4)＋4；有氣囊＝(歲÷4)＋3；也可參考小指粗細',
+        '深度(cm)＝(歲÷2)＋12，或＝內徑×3',
+      ] },
+      { h: '尺寸與深度對照表', table: [
+        ['年齡／體重', '內徑 mm', '深度 cm'],
+        ['早產兒＜1 kg', '2.5 無氣囊', '8'],
+        ['早產兒 1–2 kg', '3.0 無氣囊', '9'],
+        ['早產兒 2–3 kg', '3.0–3.5 無氣囊', '9–10'],
+        ['嬰兒＜1歲 3–10 kg', '3.5–4.0 無氣囊', '10–12'],
+        ['1–3歲 10–13 kg', '4.0 無氣囊', '12–13'],
+        ['3–5歲 14–16 kg', '4.5 無氣囊', '13–15'],
+        ['5–6歲 16–20 kg', '5.0 無氣囊', '15'],
+        ['6–8歲 18–25 kg', '5.5 無氣囊', '15–16'],
+        ['8–12歲 24–32 kg', '6.0', '16–18'],
+        ['12–16歲 32–54 kg', '6.5', '18–20'],
+        ['＞16歲 ＞50 kg', '7.0', '19–20'],
+        ['成人女性', '7.0–7.5', '19–23'],
+        ['成人男性', '7.0–8.0', '19–23'],
+      ] },
+    ],
+    calc: (p) => {
+      if (p.age == null) return NEED_AGE;
+      if (p.age < 1 || p.age > 16) return '<span class="muted">公式適用 1–16 歲兒童，其他請看對照表</span>';
+      const un = p.age / 4 + 4, cu = p.age / 4 + 3, d = p.age / 2 + 12;
+      return `無氣囊 <b>${f2(un)} mm</b>　有氣囊 <b>${f2(cu)} mm</b><br>深度約 <b>${f1(d)} cm</b>`
+        + `<br><span class="muted">${p.age < 8 ? '＜8 歲建議無氣囊' : '＞8 歲建議有氣囊'}</span>`;
+    },
+  },
+  {
+    id: 'sga', cat: 'air', title: '聲門上呼吸道', en: 'Supraglottic Airway (SGA)',
+    kw: '聲門上 SGA i-gel LMA 喉罩 插管失敗', src: '呼吸道二 p.36–38',
+    sec: [
+      { h: 'EMT-P 適應症（任一）', list: [
+        '心肺功能停止',
+        'GCS＝3，經口咽呼吸道＋BVM 2 分鐘後 SpO2 仍無法維持＞90%',
+        '<b>氣管內管插管 1 次失敗後</b>',
+      ] },
+      { h: '禁忌症', kind: 'warn', list: [
+        '通氣測試時胸部無起伏',
+        '疑似異物梗塞',
+        'GCS＞3',
+        '有喉頭反射',
+        '腐蝕性喉部傷害、食道外傷或病變',
+      ] },
+      { h: '步驟', ol: [
+        '依廠牌建議，按體型或體重選尺寸',
+        '需要時以空針測氣囊漏氣後抽光、塑型；潤滑',
+        '移除口內異物，必要時抽吸',
+        '前端緊貼硬顎，順著硬顎、軟顎滑入咽喉（有氣囊依廠牌充氣量充氣）',
+        '接甦醒球通氣，看胸部起伏；無起伏 → 調整深淺、位置，再次暢通呼吸道',
+        '固定後每 6 秒 1 口，或配合患者呼吸型態給予',
+      ] },
+      { h: '注意', list: [
+        'OHCA 時通氣測試在 30：2 的吹氣時給，勿輕易暫停壓胸',
+        'EtCO2 判讀同插管（CPR 中 ≥10；ROSC 35–45）',
+        'ROSC 後如對聲門上呼吸道出現嘔吐反射，建議移除（p.147）',
+      ] },
+    ],
+  },
+  {
+    id: 'fbao', cat: 'air', title: '異物哽塞：喉頭鏡夾除／ETT 推入', en: 'FBAO – Magill forceps',
+    kw: '異物 哽塞 梗塞 Magill 異物夾 Kelly 哈姆立克', src: '呼吸道三 p.39–42',
+    sec: [
+      { h: '時機', list: [
+        '1 歲以上，呼吸道嚴重阻塞且<b>意識喪失</b>，已開始 CPR',
+        '（1 歲以下依嬰兒異物哽塞流程：拍背 5 下＋壓胸 5 下）',
+      ] },
+      { h: 'EMT-P 處置', ol: [
+        '以喉頭鏡查看口咽處有無異物',
+        '以異物夾（Magill forceps 或 Kelly clamp）嘗試移除',
+        '無法移除 → 氣管內管經會厭推到<b>最深刻度</b>，將異物推入單側支氣管',
+        '再外拔至適當刻度（19–23 cm）',
+        '確認可達單側通氣後固定',
+      ] },
+      { h: '注意', kind: 'warn', list: [
+        '避免使用口咽及聲門上呼吸道（會使異物更深入）',
+        '看到異物才以手指或器械移除，不盲目挖除',
+        '異物排除後以甦醒球吹氣確認胸廓起伏',
+        '曾經或正在哽塞者，首選高濃度氧（BVM 或 NRM）',
+      ] },
+    ],
+  },
+  {
+    id: 'trach', cat: 'air', title: '移除氣切管', en: 'Tracheostomy Tube Removal',
+    kw: '氣切 氣切管 抽吸 trach 移除', src: '呼吸道五 p.46–49',
+    tags: ['online'],
+    sec: [
+      { h: '須啟動線上醫療指導', kind: 'online', text: 'EMT-P 先向家屬說明病人目前情況，再啟動線上醫療指導。<br><b>OHCA</b> 病人氣切管無法復位或完全阻塞時，可<b>不經線上醫療指導直接移除</b>。' },
+      { h: '條件（全部符合）', list: [
+        '氣切管無法復位或完全阻塞',
+        '已施行復位、抽吸、給氧等處置皆無效',
+        'SpO2 持續＜90%',
+        '急性意識昏迷（GCS＝3）',
+      ] },
+      { h: '移除後給氧順序', ol: [
+        '優先經口置入氣管內管（氣囊須通過氣切口）',
+        '小兒面罩接成人甦醒球，對氣切口給氧',
+        '氣切口收縮且無法經口插管 → 口鼻以成人甦醒球給氧',
+      ] },
+      { h: '移除前處置', list: [
+        '滑脫未完全脫離：嘗試復位固定；無法復位 → 氣切口給氧，無效改口鼻給氧（有氣囊型先抽空氣囊）',
+        '氣切口抽吸：深度不超過 7–12 cm，出現阻力或咳嗽後回拉約 1 cm',
+        '停止抽吸：脈搏下降＞20 或增加＞40／分，SpO2＜90% 或比基準低 5%',
+        '再次抽吸前至少給氧換氣 1 分鐘',
+        'SpO2＜94%：氣切專用面罩，或小兒面罩罩住氣切口（留空隙）；仍不佳 → 甦醒球每 6 秒 1 口',
+      ] },
+    ],
+  },
+
+  // ───────── 非創傷 ─────────
+  {
+    id: 'ohca-epi', cat: 'med', title: 'Epinephrine（OHCA）', en: 'Epinephrine – Cardiac Arrest',
+    kw: 'OHCA CPR 心臟停止 腎上腺素 Bosmin Epi', src: '非創傷一 p.50–52',
+    sec: [
+      { h: '劑量', kind: 'dose', list: [
+        '成人：<b>1 mg（1：1000）IV／IO push</b>',
+        '<b>每 4 分鐘</b>重複（以 2 分鐘 CPR 為 1 循環，每間隔 1 個循環給 1 次）',
+      ] },
+      { h: '給藥時機', list: [
+        '不可電擊心律：CPR 2 分鐘、建立進階呼吸道、考慮周邊血管路徑後，EMT-P 給予',
+        '可電擊心律：電擊 → CPR 2 分鐘 → 再次可電擊時電擊，之後給 Epinephrine 或 Amiodarone',
+        '與 Amiodarone 推注間隔建議 <b>1 分鐘</b>',
+      ] },
+      { h: '同步要做', list: [
+        '急救人力 ≥3 人時考慮建立周邊血管路徑，給生理食鹽水',
+        '置入進階呼吸道不中斷 CPR；之後連續壓胸＋每 6 秒 1 口，避免過度通氣',
+        'EMT-P 判讀心律後，必要時 AED 改手動模式或用手動電擊器',
+        '懷孕 ≥20 週或腹部明顯隆起：徒手將子宮推向左側',
+        '離開現場前架設自動心肺復甦機',
+      ] },
+      { h: '原給藥卡內容（手冊未列）', kind: 'legacy', list: [
+        '小兒 0.01 mg/kg（0.1 mL/kg）；稀釋：1 mL(amp) Epinephrine＋9 mL N/S',
+        '本手冊 OHCA 流程沒有小兒劑量，使用前請確認依據',
+      ] },
+    ],
+  },
+  {
+    id: 'amio', cat: 'med', title: 'Amiodarone（OHCA）', en: 'Amiodarone – Refractory VF/pVT',
+    kw: 'Amiodarone Cordarone 臟得樂 VF VT 頑固 OHCA', src: '非創傷一 p.52；創傷一 p.85',
+    sec: [
+      { h: '適應症', text: '頑固型無脈 VT 或 VF' },
+      { h: '劑量', kind: 'dose', list: [
+        '第 1 劑：<b>300 mg</b> IV／IO push',
+        '第 2 劑：<b>150 mg</b> IV／IO push',
+        '兩劑間隔 <b>2 分鐘</b>（建議在 AED 再次分析及電擊後給）',
+        '與 Epinephrine 推注間隔建議 <b>1 分鐘</b>',
+      ] },
+      { h: '與舊版卡片差異', kind: 'legacy', text: '舊卡寫「每 3–5 分鐘」，現行手冊為上述間隔。' },
+    ],
+  },
+  {
+    id: 'defib', cat: 'med', title: '手動電擊／車上電擊', en: 'Manual Defibrillation',
+    kw: '電擊 去顫 AED 手動 車上 顛簸 defib', src: '非創傷一 p.51；通用五 p.22',
+    sec: [
+      { h: 'EMT-P', list: [
+        '判讀心律後，必要時將 AED 改為手動模式，或使用手動電擊器電擊',
+        '路況顛簸時，EMT-P 可決定停車再分析或直接電擊（手動與自動皆可）',
+      ] },
+      { h: '車上電擊原則', list: [
+        '上車前曾電擊：車上仍無脈搏且建議電擊 → 可不停車直接電擊',
+        '上車前未曾建議電擊：視路況找安全處停車分析（送醫途中停車以 1 次為限）',
+        '車上目擊 OHCA：立即 CPR，停車由駕駛協助 AED 分析（以 1 次為限）',
+        'AED 分析時暫停自動心肺復甦機',
+      ] },
+    ],
+  },
+  {
+    id: 'combivent', cat: 'med', title: 'Combivent 氣霧治療', en: 'Ipratropium + Salbutamol Nebulizer',
+    kw: 'Combivent 氣喘 COPD 喘鳴 wheezing 支氣管擴張 氣霧 nebulizer 呼吸困難', src: '非創傷二 p.53–56',
+    sec: [
+      { h: '對象', list: [
+        '1 歲以上，且<b>無心肌梗塞病史</b>',
+        '有哮鳴音（wheezing），且未合併心衰竭',
+      ] },
+      { h: '時機（任一）', list: [
+        '患者無自備藥物',
+        '已使用 2 次自備吸入型短效支氣管擴張劑，症狀仍未改善',
+      ] },
+      { h: '劑量與方式', kind: 'dose', list: [
+        'Combivent 1 支：ipratropium 0.5 mg/2 mL＋salbutamol 2.5 mg/2.5 mL',
+        '置入小型噴霧器，接專用氧氣面罩，流速 <b>6 L/min</b>',
+      ] },
+      { h: '不建議', kind: 'warn', list: [
+        '明顯因心臟衰竭造成的呼吸窘迫',
+        '青光眼病史',
+      ] },
+      { h: '症狀加劇（任一）→ 提高氧濃度／BVM，視情況進階呼吸道或插管', list: [
+        '意識改變及發紺',
+        '呼吸＜10 或＞29 次／分',
+        'SpO2＜90% 合併呼吸動力不足',
+      ] },
+      { h: '其他', list: [
+        'EMT-II 協助自備吸入劑：給藥 10 分鐘後再評估，未改善再給',
+        'COPD 目標 SpO2 88–92%；急性惡化合併呼吸衰竭 → ≥90%',
+        'EtCO2 鯊魚鰭波形且上升：氣喘／COPD',
+      ] },
+    ],
+  },
+  {
+    id: 'glucose', cat: 'med', title: '葡萄糖（低血糖）', en: 'Dextrose – Hypoglycemia',
+    kw: '低血糖 葡萄糖 D50W D25W D5W 血糖 意識不清 抽搐 中風 hypoglycemia', src: '非創傷三 p.57–58；非創傷四 p.59；非創傷六 p.66；特殊八 p.135',
+    tags: ['peds'],
+    sec: [
+      { h: '適應症', text: '血糖＜60 mg/dL 或顯示「Low」（意識不清、抽搐、疑似中風流程皆適用）' },
+      { h: '成人', kind: 'dose', list: [
+        '先由周邊血管路徑給 <b>D5W</b>',
+        '再推注 <b>D50W 2–4 amp</b>',
+      ] },
+      { h: '小兒（臍帶脫落至第二性徵前）', kind: 'dose', list: [
+        '成功建立輸液管路後給 <b>D25W 2–4 mL/kg</b>',
+        'D25W＝D50W：注射用生理食鹽水＝1：1',
+      ] },
+      { h: '注意', list: [
+        '躁動、不配合有針扎風險時，可不測血糖、不建立管路；改牙齦塗抹糖粉並儘速送醫',
+        '血糖＞500 或「High」常合併脫水 → 建立管路給生理食鹽水',
+        '意識未恢復 → 考慮其他原因（AEIOU-TIPS）',
+      ] },
+      { h: '原給藥卡補充', kind: 'legacy', text: '緩慢推注，注意注射部位有無腫脹、漏針。' },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (isAdult(p)) return '成人：先 D5W，再推 <b>D50W 2–4 amp</b>';
+      const lo = 2 * p.kg, hi = 4 * p.kg;
+      return `D25W <b>${f1(lo)}–${f1(hi)} mL</b><br>`
+        + `＝D50W ${f1(lo / 2)}–${f1(hi / 2)} mL＋N/S ${f1(lo / 2)}–${f1(hi / 2)} mL` + TEEN(p);
+    },
+  },
+  {
+    id: 'ana-epi', cat: 'med', title: 'Epinephrine IM（致命性過敏）', en: 'Epinephrine IM – Anaphylaxis',
+    kw: '過敏 過敏性休克 anaphylaxis 腎上腺素 IM 肌肉注射 蜂螫 血管性水腫 EpiPen', src: '非創傷五 p.62–65',
+    tags: ['peds'],
+    sec: [
+      { h: '致命性過敏（任一）', list: [
+        '意識不清、呼吸衰竭',
+        'Stridor 或 Wheezing、發紺',
+        '嘴唇、舌頭、眼眶周圍等黏膜血管性水腫',
+        'SBP＜90 mmHg 或其他休克徵狀（濕冷、CRT＞2 秒）',
+      ] },
+      { h: '劑量（1：1000 肌肉注射）', kind: 'dose', list: [
+        '成人：<b>0.3–0.5 mg</b>（0.3–0.5 mL，視體型，至多 0.5 mg）',
+        '小兒：<b>0.01 mg/kg</b>，最高 0.3 mg',
+        '未改善每 <b>10–15 分鐘</b>重複',
+      ] },
+      { h: '部位', list: [
+        '上臂肩峰下 3 指幅之三角肌',
+        '或大腿外側',
+      ] },
+      { h: '合併處置', list: [
+        'Wheezing → 依呼吸困難流程給 Combivent 氣霧',
+        'GCS＝3、BVM 2 分鐘 SpO2 仍無法＞90% → 進階呼吸道或插管',
+        'SBP＜90／休克 → 抬高下肢、建立管路大量輸液',
+        'SpO2 目標 ≥94%；≤90% 給 NRM，仍差給 BVM',
+        '蜂螫：用紙板或卡片刮除蜂針，勿用手指或鑷子擠壓毒囊',
+      ] },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (isAdult(p)) return '成人 <b>0.3–0.5 mg ＝ 0.3–0.5 mL</b>（1：1000）';
+      let mg = 0.01 * p.kg, cap = '';
+      if (mg > 0.3) { mg = 0.3; cap = '（已達小兒上限 0.3 mg）'; }
+      return `小兒 <b>${f2(mg)} mg ＝ ${f2(mg)} mL</b>（1：1000）${cap}` + TEEN(p);
+    },
+  },
+  {
+    id: 'aspirin', cat: 'med', title: 'Aspirin', en: 'Aspirin – Ischemic Chest Pain',
+    kw: 'Aspirin 阿斯匹靈 胸痛 AMI 心肌梗塞 ACS', src: '非創傷七 p.70–73',
+    sec: [
+      { h: '適應症', text: '意識清楚、疑似缺血性胸痛' },
+      { h: '劑量', kind: 'dose', text: '<b>300 mg 口服</b>，1 次' },
+      { h: '禁忌症', kind: 'warn', list: [
+        '對 Aspirin 或水楊酸類藥物過敏',
+        '貧血病史、凝血功能異常、正在服用抗凝血劑',
+        '身體有出血點、大面積瘀血或疑似出血病史（如消化道出血）',
+        '<b>疑似主動脈剝離</b>：突發撕裂痛、前胸痛到背後、胸口痛到左肩、兩側橈動脈不對稱、雙上肢 SBP 差＞20 mmHg',
+      ] },
+      { h: '原給藥卡補充', kind: 'legacy', text: '嚼碎吞下。' },
+    ],
+  },
+  {
+    id: 'ntg', cat: 'med', title: 'NTG 舌下含片', en: 'Nitroglycerin SL',
+    kw: 'NTG 硝化甘油 耐絞寧 胸痛 AMI 心衰竭 肺水腫', src: '非創傷七 p.70–73；非創傷八 p.74–79',
+    sec: [
+      { h: '適應症', list: [
+        '疑似缺血性胸痛：EMT-P 上擔架床、執行 <b>12 導程</b>、排除禁忌症後給予',
+        '急性心臟衰竭，心臟收縮力（Pump）問題、有肺水腫',
+      ] },
+      { h: '劑量', kind: 'dose', text: '<b>1 顆舌下</b>，每 5 分鐘 1 顆，<b>到院前最多 3 次</b>' },
+      { h: '禁忌症', kind: 'warn', list: [
+        'SBP＜90 mmHg',
+        '脈搏＜50 或 ≥100 次／分',
+        '24 小時內服用威而鋼、48 小時內服用犀利士',
+        '對 NTG 過敏',
+        '疑似右心梗塞：12 導程下壁梗塞、頸靜脈怒張、下肢嚴重水腫',
+      ] },
+      { h: '胸痛流程其他', list: [
+        'SBP＜90 mmHg → 給 <b>N/S 250 mL</b>',
+        '後送姿勢：坐姿或半坐臥',
+        '選擇並聯絡可處置的急救責任醫院',
+      ] },
+      { h: '原給藥卡補充', kind: 'legacy', text: '給藥前做完整理學檢查，小心主動脈剝離。' },
+    ],
+  },
+  {
+    id: 'sync', cat: 'med', title: '同步整流（不穩定頻脈）', en: 'Synchronized Cardioversion',
+    kw: '同步整流 頻脈 PSVT SVT Af Afib AFL VT tachycardia cardioversion', src: '非創傷八 p.74–76',
+    tags: ['online'],
+    sec: [
+      { h: '須以視訊啟動線上醫療指導', kind: 'online', text: '先向患者或家屬說明目前情形，<b>以視訊方式</b>啟動線上醫療指導，取得醫師同意後在指示下執行。' },
+      { h: '適應症（同時符合）', list: [
+        '脈搏＞150 次／分',
+        '不穩定症狀：意識改變、低血壓、休克、持續胸悶／痛、急性心臟衰竭',
+      ] },
+      { h: '起始能量（雙向波）', kind: 'dose', table: [
+        ['', '窄 QRS', '寬 QRS'],
+        ['規則', '50–100 J', '100 J'],
+        ['不規則', '120–200 J', '去顫電擊（不同步）'],
+      ] },
+      { h: '注意', list: [
+        '初次失敗，後續以漸增能量執行',
+        '每次整流後重新評估意識、呼吸、脈搏',
+        '穩定的窄 QRS 頻脈 → 考慮迷走神經刺激術',
+      ] },
+    ],
+  },
+  {
+    id: 'vagal', cat: 'med', title: '迷走神經刺激術', en: 'Vagal Maneuvers',
+    kw: '迷走神經 頸動脈竇按摩 Valsalva 伐氏 PSVT 窄QRS', src: '非創傷八 p.76',
+    sec: [
+      { h: '適應症', list: [
+        '意識清醒且穩定的頻脈（無意識改變、低血壓、休克、持續胸痛、急性心衰竭）',
+        '窄 QRS（＜0.12 秒）',
+        '需在<b>有心律監測器</b>下執行，三種方法擇一',
+      ] },
+      { h: '方法 1', text: '請患者咳嗽或深呼吸。' },
+      { h: '方法 2：頸動脈竇按摩', ol: [
+        '患者平躺、下巴抬高',
+        '食中指併攏，摸甲狀軟骨後水平往外移，摸到搏動處即位置；優先慣用手側',
+        '先聽診有無頸動脈雜音（bruit），有雜音不做',
+        '按壓 5 秒（不超過 10 秒），<b>不可兩側同時</b>',
+        '無反應可做對側一次，間隔 1–2 分鐘',
+      ] },
+      { h: '方法 2 禁忌', kind: 'warn', text: '中風病史、頸動脈狹窄或頸動脈相關疾病。' },
+      { h: '方法 3：改良式伐氏呼吸', ol: [
+        '患者半坐臥',
+        '對 10 mL 空針筒用力吹氣 15 秒',
+        '吹完立刻躺平，雙腳抬高 45 度 15 秒',
+        '持續看監測器心律變化',
+      ] },
+    ],
+  },
+  {
+    id: 'atropine-brady', cat: 'med', title: 'Atropine（不穩定緩脈）', en: 'Atropine – Bradycardia',
+    kw: 'Atropine 阿托平 緩脈 心搏過緩 bradycardia AV block', src: '非創傷八 p.74、77',
+    sec: [
+      { h: '適應症（同時符合）', list: [
+        '脈搏＜50 次／分',
+        '不穩定症狀：意識改變、低血壓、休克、持續胸悶／痛、急性心臟衰竭',
+      ] },
+      { h: '劑量', kind: 'dose', list: [
+        '<b>1 mg IV</b>',
+        '無改善 3 分鐘後追加 1 劑，<b>以 3 劑為限</b>',
+        '通常注射後很快有反應，最大效應 0.7–4 分鐘',
+      ] },
+      { h: '改用 TCP', list: [
+        'Atropine 無效',
+        '或心律為高度房室傳導阻滯（二度 II 型、三度 AV block）且可能危及性命 → 可直接 TCP',
+      ] },
+      { h: '原給藥卡補充（手冊未列）', kind: 'legacy', list: [
+        '禁忌：青光眼；攝護腺肥大、尿滯留；腸阻塞、便祕',
+        '二度 II、三度 AV block、心臟移植、寬 QRS 可能無效',
+      ] },
+    ],
+  },
+  {
+    id: 'tcp', cat: 'med', title: '經皮心臟節律器 TCP', en: 'Transcutaneous Pacing',
+    kw: 'TCP 節律器 pacing 緩脈 AV block Zoll', src: '非創傷八 p.77–78',
+    sec: [
+      { h: '適應症', list: [
+        '脈搏＜50 且不穩定，Atropine 無效',
+        '或高度 AV block（二度 II、三度）且可能危及性命',
+      ] },
+      { h: '步驟', ol: [
+        '貼片：位置同 AED；Zoll X series 依原廠一片貼左上背肩胛、一片貼心尖（前後貼）',
+        '開機，心律選 <b>Lead II</b>',
+        '按「心律調節器」鍵',
+        '模式：先 <b>Demand</b>，不成功再改 <b>Fixed</b>',
+        '頻率：<b>70 下</b>，或比固有心率高 10–20 下',
+        '輸出：從 <b>40 mA</b> 開始（典型閾值 40–80 mA）',
+        '按「啟動心律調節器」',
+        '看心電圖確認捕獲；未捕獲就加電流直到捕獲',
+        '捕獲後再加 <b>10%</b>（例：50 mA 捕獲 → 55 mA）',
+      ] },
+      { h: '注意', kind: 'warn', text: '起搏期間只觸診<b>股動脈、肱動脈或橈動脈</b>，避免把肌肉收縮誤認為脈搏。' },
+    ],
+    calc: null,
+  },
+  {
+    id: 'ahf', cat: 'med', title: '急性心臟衰竭（Rate→Volume→Pump）', en: 'Acute Heart Failure',
+    kw: '心衰竭 心臟衰竭 肺水腫 心因性休克 端坐呼吸 囉音 輸液', src: '非創傷八 p.74–79',
+    sec: [
+      { h: '1. Rate 心率', list: [
+        '＞150 且不穩定 → 線上醫療指導（視訊）同步整流',
+        '窄 QRS 頻脈 → 考慮迷走神經刺激術',
+        '＜50 且不穩定 → Atropine、TCP',
+      ] },
+      { h: '2. Volume 體液', list: [
+        '體液不足（口渴、皮膚張力差、黏膜乾、腋下無汗、意識改變）→ <b>N/S 250 mL</b>',
+        '心衰竭病人也可能過度限水或利尿而脫水；無體液過多徵象且 SBP＜90 仍可給',
+        '血壓未上升且無肺水腫 → 持續給 N/S',
+      ] },
+      { h: '3. Pump 收縮力', list: [
+        '有肺水腫（呼吸急促、血絲泡沫痰、端坐呼吸、發紺、頸靜脈怒張、囉音）→ EMT-P 考慮 <b>NTG</b>',
+        '腎衰竭造成的肺水腫也可依此給 NTG',
+      ] },
+      { h: '分工', text: 'EMT-II 主要處理 Volume；EMT-P 另可給藥。' },
+    ],
+  },
+  {
+    id: 'shock', cat: 'med', title: '非創傷休克', en: 'Non-traumatic Shock',
+    kw: '休克 shock index 休克指數 低血壓 敗血 輸液', src: '非創傷九 p.80–82',
+    sec: [
+      { h: '先排除', list: ['致命性過敏 → Epinephrine IM', '張力性氣胸 → 針刺減壓', '急性心衰竭 → R-V-P 流程'] },
+      { h: '休克指數', text: '脈搏 ÷ 收縮壓；＞1 可能休克（＜1 不代表沒有休克）' },
+      { h: '到院前處置', list: [
+        'SpO2 維持 92–98%',
+        '保暖、考慮抬高下肢',
+        '除急性心臟衰竭外，考慮靜脈輸液',
+      ] },
+    ],
+    calc: null,
+  },
+
+  // ───────── 創傷 ─────────
+  {
+    id: 'tohca', cat: 'tra', title: '創傷 OHCA', en: 'Traumatic Cardiac Arrest',
+    kw: '創傷 OHCA 心臟停止 5H5T 針刺減壓', src: '創傷一 p.83–85',
+    sec: [
+      { h: '藥物', kind: 'dose', list: [
+        'Epinephrine 1 mg（1：1000）IV／IO，每 4 分鐘',
+        '頑固型 VF／pVT：Amiodarone 300 mg → 150 mg，間隔 2 分鐘',
+        'Epinephrine 與 Amiodarone 間隔 1 分鐘',
+      ] },
+      { h: '針刺減壓', kind: 'warn', text: 'BVM 給氧時胸部起伏不對稱、疑似張力性氣胸 → EMT-P 針刺減壓，<b>以 1 次為限</b>。' },
+      { h: '可逆原因 5H5T', list: [
+        'Hypovolemia、Hypoxia、H⁺ 酸血症、低／高血鉀、Hypothermia',
+        'Tension pneumothorax、冠狀動脈栓塞、肺栓塞、心包膜填塞、Toxins',
+      ] },
+    ],
+  },
+  {
+    id: 'txa', cat: 'tra', title: 'Transamine（TXA）', en: 'Tranexamic Acid',
+    kw: 'Transamine TXA 止血 出血性休克 產後大出血 tranexamic', src: '創傷六 p.99–102；特殊五 p.123',
+    sec: [
+      { h: '使用時機（3 項同時符合）', list: [
+        '無法控制的內、外出血，且直接加壓、填塞加壓、止血帶等物理止血<b>皆無效</b>',
+        'SBP＜90 mmHg，或出現休克症狀',
+        '傷害發生在 <b>3 小時以內</b>',
+      ] },
+      { h: '也適用', text: '產後大出血（24 小時內＞500 mL）疑似子宮收縮不良且已出現休克徵象。' },
+      { h: '劑量', kind: 'dose', list: [
+        '<b>1,000 mg 加入 100 mL N/S</b>',
+        'IV drip 約 <b>10 分鐘</b>，約每秒 3 滴',
+      ] },
+      { h: '注意', list: [
+        '外出血者，物理止血優先於 Transamine',
+        '救護紀錄表註記適應症、劑量、時間，並主動交接',
+      ] },
+    ],
+  },
+  {
+    id: 'ndc', cat: 'tra', title: '針刺減壓', en: 'Needle Decompression',
+    kw: '針刺減壓 張力性氣胸 氣胸 tension pneumothorax', src: '創傷七 p.103–104',
+    sec: [
+      { h: '張力性氣胸表現', list: [
+        '症狀：胸痛、喘、呼吸困難',
+        '跡象：患側呼吸音變小或消失、皮下氣腫、扣診鼓音、氣管偏向對側、頸靜脈怒張、休克',
+        '生命徵象：SpO2＜94%、CRT ≥3 秒、SBP＜90、脈搏＞100',
+      ] },
+      { h: '先做', list: ['NRM 給氧', '懷疑開放性氣胸所致 → 先移除之前的敷料'] },
+      { h: 'EMT-P 執行時機（出現下列症狀）', list: [
+        '嚴重呼吸窘迫或通氣困難',
+        '患側呼吸音變小或聽不到',
+        'SBP＜90 mmHg',
+      ] },
+      { h: '步驟（16 號針）', ol: [
+        '依體型選位置：<b>患側第五肋間腋前線</b>，或<b>第二肋間鎖骨中線</b>，沿第三肋骨上緣',
+        '消毒周圍約 5 cm',
+        '垂直置入針頭',
+        '有空氣洩出時，軟針推到底，抽出硬針（丟棄於適當容器）',
+        '固定軟針',
+        '未改善 → 可於患側另一處再做 1 次',
+      ] },
+      { h: '與舊版卡片差異', kind: 'legacy', text: '舊卡寫「腋中線前側、第六肋骨上緣」；手冊為第五肋間<b>腋前線</b>。創傷 OHCA 以 1 次為限。' },
+    ],
+  },
+  {
+    id: 'tfluid', cat: 'tra', title: '創傷出血性休克輸液', en: 'Permissive Hypotension',
+    kw: '輸液 允許性低血壓 出血性休克 生理食鹽水 LR 乳酸林格 創傷 TBI', src: '創傷六 p.99–101',
+    tags: ['peds'],
+    sec: [
+      { h: '管路', list: [
+        '至少 1 條周邊血管路徑，LR 或 N/S，優先溫暖輸液',
+        'IO：避開骨折肢體；疑似骨盆骨折避開雙下肢',
+      ] },
+      { h: '快速輸液', kind: 'dose', list: [
+        '成人（＞40 kg）：每次 <b>250 mL</b> N/S，輸完評估血壓，未達目標再給',
+        '兒童：每次 <b>20 mL/kg</b> N/S，未達目標再給',
+      ] },
+      { h: '目標血壓', list: [
+        '無 TBI 疑慮：SBP 約 <b>90 mmHg</b>，或摸得到橈動脈',
+        '懷疑 TBI：SBP 約 <b>110 mmHg</b>，同時監控意識',
+      ] },
+      { h: '其他', list: [
+        '100% 氧，15 L/min',
+        '優先骨盆固定器；不穩定者不做個別肢體固定，直接長背板儘速送醫',
+        'EMT-P 符合條件考慮 Transamine',
+      ] },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (p.kg > 40) return `體重＞40 kg：每次 <b>250 mL</b>`;
+      return `兒童每次 <b>${Math.round(20 * p.kg)} mL</b>（20 mL/kg）`;
+    },
+  },
+  {
+    id: 'io', cat: 'tra', title: '骨針 IO', en: 'Intraosseous Access',
+    kw: 'IO 骨針 骨內 intraosseous EZ-IO', src: '非創傷一 p.52；創傷六 p.101',
+    sec: [
+      { h: '手冊提到的時機', list: [
+        'OHCA 建立血管路徑',
+        '創傷出血性休克建立血管路徑',
+      ] },
+      { h: '禁忌症', kind: 'warn', list: [
+        '施打部位骨折、感染或裝有人工關節',
+        '<b>48 小時內同部位</b>曾施打過 IO',
+        '避開骨折的肢體；疑似骨盆骨折避開雙下肢',
+      ] },
+      { h: '原給藥卡內容', kind: 'legacy', text: '適應症寫「OHCA；嚴重創傷合併休克且意識不清」。' },
+    ],
+  },
+  {
+    id: 'tbi', cat: 'tra', title: '頭部外傷：通氣與血壓', en: 'TBI – Ventilation Targets',
+    kw: '頭部外傷 TBI 腦疝 過度換氣 Cushing GCS 顱內壓', src: '創傷二 p.86–88',
+    sec: [
+      { h: '重度（GCS 3–8）', list: ['BVM 與呼吸道處置、頭部抬高'] },
+      { h: '腦疝徵象時：輕度過度換氣', kind: 'dose', list: [
+        '維持 EtCO2 約 <b>35 mmHg</b>',
+        '成人 <b>20</b>、兒童 <b>25</b>、嬰兒 <b>30</b> 次／分',
+        '顱內高壓症狀消失即停止',
+      ] },
+      { h: '腦疝／顱內壓上升', text: 'Cushing 三徵象：血壓上升、心跳變慢、呼吸不規則；瞳孔不等大或對光無反應。' },
+      { h: '血壓', list: ['輸液目標 SBP ≥110 mmHg', '單純頭部外傷少造成休克，休克時找其他原因'] },
+    ],
+  },
+
+  // ───────── 特殊 ─────────
+  {
+    id: 'epi-neb', cat: 'spe', title: 'Epinephrine 氣霧（吸入性灼傷）', en: 'Nebulized Epinephrine',
+    kw: '吸入性灼傷 火場 灼燙傷 stridor 喘鳴 上呼吸道 氣霧 nebulizer 腎上腺素', src: '特殊一 p.105–107；特殊二 p.112',
+    tags: ['peds'],
+    sec: [
+      { h: '適應症', list: [
+        '火場救出或灼燙傷，懷疑吸入性灼傷',
+        '<b>且</b>有上呼吸道阻塞徵象：喉嚨痛、吞嚥困難、Stridor',
+      ] },
+      { h: '劑量', kind: 'dose', list: [
+        '成人及 1 歲以上兒童：<b>Epinephrine 1 mg＋0.9% N/S 3 mL</b>',
+        '3 個月–1 歲：成人劑量 1/2',
+        '未滿 3 個月：成人劑量 1/4',
+        '小型噴霧器接專用面罩，流速 <b>6 L/min</b>（過高霧化效果差）',
+      ] },
+      { h: '吸入性灼傷徵候', list: [
+        '密閉空間灼燙傷、聲音沙啞',
+        '呼吸有煙味、雜音或喘鳴音',
+        '痰或口咽有碳粒',
+        '眉毛、鼻毛燒焦；顏面頸部灼燙傷；頭部軀幹爆炸性灼燙傷',
+      ] },
+      { h: '給氧', list: ['一律 NRM 15 L/min', 'NRM 後仍呼吸窘迫或 SpO2 無法＞90% → BVM'] },
+    ],
+    calc: (p) => {
+      if (p.age == null) return NEED_AGE;
+      if (p.age >= 1) return 'Epinephrine <b>1 mg</b>＋N/S 3 mL（同成人）';
+      if (p.age >= 0.25) return 'Epinephrine <b>0.5 mg</b>（成人 1/2）';
+      return 'Epinephrine <b>0.25 mg</b>（成人 1/4）';
+    },
+  },
+  {
+    id: 'burn', cat: 'spe', title: '灼燙傷輸液', en: 'Burn Fluid Resuscitation',
+    kw: '灼燙傷 燒燙傷 輸液 TBSA 體表面積 電擊傷', src: '特殊二 p.112–113',
+    tags: ['peds', 'tbsa'],
+    sec: [
+      { h: '管路', text: '非傷肢或無外傷皮膚建立 1 條以上周邊血管路徑，給溫暖輸液。' },
+      { h: '24 小時輸液總量', kind: 'dose', table: [
+        ['類別', '公式'],
+        ['成人或青少年 ≥14 歲', '2 mL × kg × %TBSA'],
+        ['兒童＜14 歲', '3 mL × kg × %TBSA'],
+        ['嬰幼兒 ≤30 kg', '3 mL × kg × %TBSA'],
+        ['電擊傷（所有年齡）', '4 mL × kg × %TBSA'],
+      ] },
+      { h: '給法', list: [
+        '前 8 小時給總量一半，後 16 小時給另一半',
+        '以臨床表徵為主：持續休克可增加，疑似肺水腫則減少',
+      ] },
+      { h: '傷口', list: [
+        '小範圍：常溫水或 N/S 沖洗至疼痛緩解（未沖可先沖 15 分鐘），濕紗覆蓋',
+        '大範圍（二＋三度＞10%）：大無菌紗布覆蓋＋乾淨被單保暖',
+        '勿冰敷、勿弄破水泡',
+      ] },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (!p.tbsa) return '<span class="muted">在下方輸入 %TBSA 後計算</span>';
+      const rows = [];
+      const add = (label, k) => {
+        const t = k * p.kg * p.tbsa;
+        rows.push(`${label}：24h <b>${Math.round(t)} mL</b>；前 8h ${Math.round(t / 2)} mL（約 ${Math.round(t / 16)} mL/hr）`);
+      };
+      if (p.age != null) {
+        if (p.kg <= 30) add('嬰幼兒 ≤30 kg（3 mL）', 3);
+        else if (p.age < 14) add('兒童（3 mL）', 3);
+        else add('成人／青少年（2 mL）', 2);
+      } else {
+        add(p.kg <= 30 ? '≤30 kg（3 mL）' : '成人（2 mL）', p.kg <= 30 ? 3 : 2);
+      }
+      add('若為電擊傷（4 mL）', 4);
+      return rows.join('<br>') + '<br><span class="muted">時間從受傷起算</span>';
+    },
+  },
+  {
+    id: 'op-atropine', cat: 'spe', title: 'Atropine（有機磷中毒）', en: 'Atropine – Organophosphate',
+    kw: '有機磷 農藥 氨基甲酸鹽 中毒 Atropine Killer B SLUDGE 巴拉松 亞素靈 拜貢 好年冬', src: '特殊四 p.117–120',
+    tags: ['peds'],
+    sec: [
+      { h: '對象', list: [
+        '有機磷或氨基甲酸鹽中毒：「松」字結尾農藥、亞素靈（Azodrin）、拜貢、好年冬',
+        '症狀：緩脈、針狀瞳孔、濕囉音、SLUDGE（流口水、流淚、排尿、排便、腸胃不適、嘔吐）',
+      ] },
+      { h: '給藥時機：Killer B 或呼吸窘迫', list: [
+        'Bradycardia 緩脈（＜50 次／分）',
+        'Bronchospasm 支氣管痙攣（wheezing）',
+        'Bronchorrhea 分泌物增加（crackles）',
+      ] },
+      { h: '劑量', kind: 'dose', list: [
+        '成人 <b>1 mg</b> IV push',
+        '小兒 <b>0.025 mg/kg</b> IV push',
+        '未改善每 <b>5–10 分鐘</b>重複，最大劑量 <b>3 mg</b>',
+      ] },
+      { h: '注意', kind: 'warn', list: [
+        '躁動、不配合或建立管路有染污疑慮時避免施打',
+        '紀錄表註記適應症、劑量、時間並交接',
+        '先確認現場安全並除污；救護車勿開內循環、開窗通風',
+        '口服 1 小時內，建議左側躺後送',
+      ] },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (isAdult(p)) return '成人每次 <b>1 mg</b> IV<br><span class="muted">最大劑量 3 mg</span>';
+      const mg = 0.025 * p.kg;
+      return TEEN(p).replace('<br>','') + (TEEN(p) ? '<br>' : '') + `小兒每次 <b>${f2(mg)} mg</b><br><span class="muted">最大劑量 3 mg；mL 依實際藥品濃度換算</span>`;
+    },
+  },
+  {
+    id: 'rosc', cat: 'spe', title: '復甦後照護（ROSC）', en: 'Post-ROSC Care',
+    kw: 'ROSC 復甦後 自發性循環 DOPE EtCO2 12導程', src: '特殊十一 p.146–148',
+    sec: [
+      { h: '目標', kind: 'dose', list: [
+        'SpO2 <b>92–98%</b>',
+        'SBP＞90 mmHg 或 MAP＞65 mmHg',
+        'EtCO2 <b>35–45 mmHg</b>',
+      ] },
+      { h: '呼吸', list: [
+        '已有進階呼吸道：BVM 100% 氧；未有：NRM',
+        '無適當呼吸：每 6 秒 1 口（可配合 AED 節律聲每 10 下給 1 口），2 分鐘後再評估',
+        '避免過度換氣',
+        '聲門上呼吸道出現嘔吐反射 → 建議移除；氣管內管不移除',
+      ] },
+      { h: 'EtCO2＜35：先摸脈搏，有脈搏再查 DOPE', list: [
+        'D 位移、O 阻塞、P 氣胸、E 儀器問題',
+      ] },
+      { h: '其他', list: [
+        '紀錄 ROSC 時間',
+        '尚未離開現場：上車後發車前做 12 導程',
+        '不穩定 → 最近責任醫院；STEMI → 有緊急心導管能力醫院；重大創傷 → 有創傷處理能力醫院',
+      ] },
+    ],
+  },
+  {
+    id: 'neo', cat: 'spe', title: '新生兒復甦', en: 'Neonatal Resuscitation',
+    kw: '新生兒 急產 復甦 NRP 臍帶 正壓通氣', src: '特殊七 p.128–131',
+    sec: [
+      { h: '不穩定（任一）', list: ['未足月（37 週以下）', '無呼吸或哭鬧', '肌張力不好'] },
+      { h: '流程', ol: [
+        '擦乾、保暖、擺位（肩下墊毛巾）、刺激；必要時抽吸（先口後鼻）',
+        '無適當呼吸或心跳＜100 → <b>正壓通氣 30 秒</b>（出生 1 分鐘內開始）',
+        '再評估：＜60 → CPR；60–100 → 再通氣 30 秒；＞100 → 通氣至自發呼吸',
+      ] },
+      { h: '正壓通氣', kind: 'dose', list: [
+        '速率 <b>40–60 次／分</b>，每 30 秒評估心跳',
+        '≥35 週：室內空氣；＜35 週：21–30% 氧（1–3 L/min）',
+        '初始壓力 20–25 cmH2O；上限足月 40、早產兒 30',
+        '15 秒內無起伏或心跳未升 → 擺、吸、漏、壓',
+      ] },
+      { h: 'CPR', kind: 'dose', list: [
+        '壓胸：通氣 <b>3：1</b>，壓胸 120 下／分',
+        '氧氣 15 L/min',
+        '每 30 週期（約 60 秒）在吹氣時評估心跳（≤10 秒）',
+      ] },
+      { h: '心率評估', text: '臍動脈不超過 10 秒；有 3 導程心電圖建議接上監測。' },
+    ],
+  },
+
+  // ───────── 野外 ─────────
+  {
+    id: 'wild-epi', cat: 'wild', title: 'Epinephrine IM（野外：嚴重氣喘／過敏）', en: 'Wilderness Epinephrine',
+    kw: '野外 嚴重氣喘 致命性過敏 Epinephrine IM 腎上腺素 MDI 直升機', src: '特殊十五 p.154–155',
+    tags: ['peds'],
+    sec: [
+      { h: '野外地區定義', text: '從受理求救到送達最近急救責任醫院需時＞1 小時。' },
+      { h: '時機', text: '嚴重氣喘或致命性過敏，<b>症狀加劇</b>（意識改變及發紺；呼吸＜10 或＞29；SpO2＜90% 合併呼吸動力不足）' },
+      { h: 'EMT-P 劑量', kind: 'dose', list: [
+        'Epinephrine 1：1000 IM，劑量同致命性過敏：成人 0.3–0.5 mg；小兒 0.01 mg/kg（最高 0.3 mg）',
+        '未改善每 10–15 分鐘重複，<b>第 2 次下針遠離第 1 次部位</b>',
+      ] },
+      { h: '嚴重氣喘另外', list: [
+        '協助用高劑量 MDI：連續 6–10 下（1 分鐘內完成）',
+        '復發：1 小時內至多 3 次（20 分鐘 1 次），之後恢復原用法',
+      ] },
+      { h: '其他', list: ['EMT-II 可協助腎上腺素注射筆（成人 0.3 mg；小兒 30 kg 以下 0.15 mg），大腿外側', '優先考慮直升機後送'] },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (isAdult(p)) return '成人 <b>0.3–0.5 mg ＝ 0.3–0.5 mL</b>（1：1000）';
+      const mg = Math.min(0.01 * p.kg, 0.3);
+      return `小兒 <b>${f2(mg)} mg ＝ ${f2(mg)} mL</b>（1：1000）${0.01 * p.kg > 0.3 ? '（已達上限）' : ''}` + TEEN(p);
+    },
+  },
+  {
+    id: 'suspension', cat: 'wild', title: '懸吊症候群：輸液＋Sodium Bicarbonate', en: 'Suspension Trauma',
+    kw: '懸吊 吊帶 Sodium Bicarbonate 碳酸氫鈉 小蘇打 橫紋肌溶解 高血鉀', src: '特殊十五 p.161–162',
+    sec: [
+      { h: '原則', list: [
+        '儘快脫困後仰躺；不再建議延遲脫困或慢慢移除吊帶',
+        '脫困時間長：掛接時讓患者腿部移動或抬高',
+      ] },
+      { h: '輸液', kind: 'dose', list: [
+        '脫困<b>前</b>儘早給 N/S IV <b>至少 1,500 mL/hr</b>（避免 LR），脫困期間持續',
+        '脫困後：0.9% N/S 500 mL/hr 與 D5W 500 mL/hr 交替',
+      ] },
+      { h: 'Sodium Bicarbonate', kind: 'dose', text: '脫困期間，狀況允許時，EMT-P 可考慮<b>加入輸液內</b>給 <b>3 amp</b>（20 mL/amp，每支 17 mEq），以減少腎衰竭。' },
+      { h: '監測', list: [
+        '心電圖看高血鉀（T 波高尖）',
+        '尿量及顏色（橫紋肌溶解）',
+        '脫困前後曾休克 → 優先直升機後送',
+      ] },
+      { h: '原給藥卡補充（手冊未列）', kind: 'legacy', text: '禁忌：高血壓、心臟病、腎疾患、腹水或水腫。' },
+    ],
+  },
+  {
+    id: 'ibuprofen', cat: 'wild', title: 'Ibuprofen（野外止痛）', en: 'Ibuprofen PO',
+    kw: '止痛 Ibuprofen 布洛芬 NSAIDs 疼痛 凍傷 壕溝足 野外', src: '特殊十五 p.173、176–177',
+    tags: ['peds'],
+    sec: [
+      { h: '適應症', list: [
+        '野外地區，因疼痛使現場停留或後撤時間延長',
+        '深度凍傷現地回溫、壕溝足疼痛（見下方劑量）',
+      ] },
+      { h: '禁忌症', kind: 'warn', list: [
+        '對 Ibuprofen 或其他 NSAIDs 過敏',
+        '<b>未</b>控制的高血壓或心臟病',
+        '肝病或腎病',
+        '懷孕最後 3 個月',
+      ] },
+      { h: '劑量（口服）', kind: 'dose', list: [
+        '成人：每次 <b>200 或 400 mg</b>，每日最高 <b>2,400 mg</b>',
+        '兒童：每日 <b>20 mg/kg</b>，分 3–4 次；<b>7 kg 以下不使用</b>',
+        '深度凍傷現地回溫：600 mg，一天 2 次；壕溝足：600 mg',
+      ] },
+      { h: '中重度疼痛：與 APAP 交替', table: [
+        ['時間', '藥物'],
+        ['12:00', 'Ibuprofen 400 mg'],
+        ['15:00', 'Acetaminophen 500 mg'],
+        ['18:00', 'Ibuprofen 400 mg'],
+        ['21:00', 'Acetaminophen 500 mg'],
+        ['00:00', 'Ibuprofen 400 mg'],
+      ] },
+      { h: '副作用', text: '胃部不適、胃灼熱、噁心嘔吐、腹脹、腹瀉或便秘。' },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (isAdult(p)) return '成人每次 <b>200 或 400 mg</b>，每日最高 2,400 mg';
+      if (p.kg <= 7) return '<b>7 kg 以下不使用</b>';
+      const d = 20 * p.kg;
+      return `兒童每日 <b>${Math.round(d)} mg</b>：分 3 次每次 ${Math.round(d / 3)} mg，或分 4 次每次 ${Math.round(d / 4)} mg`
+        + `<br><span class="muted">不超過成人每日 2,400 mg</span>` + TEEN(p);
+    },
+  },
+  {
+    id: 'apap', cat: 'wild', title: 'Acetaminophen（野外止痛）', en: 'Acetaminophen PO (APAP)',
+    kw: '止痛 普拿疼 Acetaminophen Paracetamol APAP 疼痛 野外', src: '特殊十五 p.177',
+    tags: ['peds'],
+    sec: [
+      { h: '適應症', text: '野外地區，因疼痛使現場停留或後撤時間延長。' },
+      { h: '禁忌症', kind: 'warn', list: [
+        '對 Acetaminophen 過敏',
+        '肝衰竭、酒癮或肝功能異常',
+        '孕婦、可能懷孕及哺乳婦女',
+        '正在服用其他含 Acetaminophen（Paracetamol）的處方',
+        '3 歲以下兒童不使用',
+      ] },
+      { h: '劑量（口服）', kind: 'dose', table: [
+        ['年齡', '每次', '每日上限'],
+        ['≥12 歲及成人', '500 mg', '3,000 mg'],
+        ['6–未滿 12 歲', '250 mg（1/2）', '—'],
+        ['3–未滿 6 歲', '125 mg（1/4）', '—'],
+        ['＜3 歲', '不使用', ''],
+      ] },
+      { h: '中重度疼痛', text: '可與 Ibuprofen 每 3 小時交替（見 Ibuprofen 卡）。' },
+      { h: '副作用', text: '發疹、發紅、噁心嘔吐、食慾不振、頭暈、耳鳴。' },
+      { h: '舊版卡片勘誤', kind: 'legacy', text: '舊卡此頁標題誤植為「Sodium Bicarbonate」。' },
+    ],
+    calc: (p) => {
+      if (p.age == null) return NEED_AGE;
+      if (p.age < 3) return '<b>3 歲以下不使用</b>';
+      if (p.age < 6) return '每次 <b>125 mg</b>（成人 1/4）';
+      if (p.age < 12) return '每次 <b>250 mg</b>（成人 1/2）';
+      return '每次 <b>500 mg</b>，每日最高 3,000 mg';
+    },
+  },
+
+  // ───────── 參考值 ─────────
+  {
+    id: 'peds-ref', cat: 'ref', title: '小兒生命徵象與評估', en: 'Pediatric Reference',
+    kw: '小兒 兒童 嬰兒 低血壓 心搏過速 心搏過緩 PAT 評估三角', src: '特殊八 p.132–135',
+    tags: ['peds'],
+    sec: [
+      { h: '低血壓（SBP 低於）', table: [
+        ['年齡', 'SBP'],
+        ['新生兒', '60 mmHg'],
+        ['嬰兒', '70 mmHg'],
+        ['1–10 歲', '70＋2×年齡'],
+        ['＞10 歲', '90 mmHg'],
+      ] },
+      { h: '心率', list: [
+        '異常頻脈：嬰兒通常＞220、兒童＞180',
+        '異常緩脈：＜60（仍需參考臨床症狀）',
+      ] },
+      { h: '脈搏＜60 且灌流不足', ol: [
+        '正壓給氧 2 分鐘（每 2–3 秒 1 口）',
+        '再查脈搏，仍＜60 → CPR＋AED',
+      ] },
+      { h: '其他', list: [
+        '1 歲以上摸頸動脈；1 歲以下摸肱動脈或股動脈',
+        'AED 優先兒童模式；沒有就用成人模式，必要時前後貼',
+        '小兒評估三角：外觀、呼吸作功、皮膚循環，任一異常即危急',
+      ] },
+    ],
+    calc: (p) => {
+      if (p.age == null) return NEED_AGE;
+      let s;
+      if (p.age < 1) s = '嬰兒：SBP＜<b>70</b> 為低血壓';
+      else if (p.age <= 10) s = `SBP＜<b>${Math.round(70 + 2 * p.age)}</b> mmHg 為低血壓`;
+      else s = 'SBP＜<b>90</b> mmHg 為低血壓';
+      return s;
+    },
+  },
+  {
+    id: 'o2', cat: 'ref', title: '氧氣與 EtCO2 目標', en: 'Oxygen & EtCO2 Targets',
+    kw: '氧氣 SpO2 EtCO2 COPD 一氧化碳 目標', src: '多流程彙整',
+    sec: [
+      { h: 'SpO2 目標', table: [
+        ['情境', '目標'],
+        ['一般／過敏／中風', '≥94%'],
+        ['休克、ROSC', '92–98%'],
+        ['COPD', '88–92%（急性惡化合併呼吸衰竭 ≥90%）'],
+        ['巴拉刈中毒', '＜90% 才給氧'],
+        ['發紺、CO 中毒、火場救出', 'NRM 15 L/min'],
+      ] },
+      { h: 'EtCO2', table: [
+        ['情境', '數值'],
+        ['有生命徵象／ROSC', '35–45 mmHg'],
+        ['CPR 中', '≥10 mmHg'],
+        ['可能 ROSC', '突然 ≥40＋6 個以上正常波形'],
+        ['腦疝過度換氣', '約 35 mmHg'],
+      ] },
+    ],
+  },
+];
+
+// ───────── 排列順序與分組（依現場處置順序） ─────────
+const ORDER = [
+  ['gen', '', ['olmc']],
+  ['air', '進階呼吸道（依序升級）', ['ett', 'sga']],
+  ['air', '特殊呼吸道狀況', ['fbao', 'trach']],
+  ['med', '心臟停止 → 復甦後', ['defib', 'ohca-epi', 'amio', 'rosc']],
+  ['med', '缺血性胸痛', ['aspirin', 'ntg']],
+  ['med', '緩脈', ['atropine-brady', 'tcp']],
+  ['med', '頻脈', ['vagal', 'sync']],
+  ['med', '急性心衰竭／休克', ['ahf', 'shock']],
+  ['med', '呼吸困難', ['combivent']],
+  ['med', '致命性過敏', ['ana-epi']],
+  ['med', '意識不清／抽搐／中風', ['glucose']],
+  ['tra', '心臟停止', ['tohca']],
+  ['tra', '張力性氣胸', ['ndc']],
+  ['tra', '出血性休克', ['tfluid', 'txa', 'io']],
+  ['tra', '頭部外傷', ['tbi']],
+  ['spe', '火場／灼燙傷', ['epi-neb', 'burn']],
+  ['spe', '中毒', ['op-atropine']],
+  ['spe', '急產／新生兒', ['neo']],
+  ['wild', '危及生命', ['wild-epi', 'suspension']],
+  ['wild', '止痛', ['apap', 'ibuprofen']],
+  ['ref', '', ['peds-ref', 'o2']],
+];
+(() => {
+  const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+  const sorted = [];
+  ORDER.forEach(([cat, grp, ids]) => ids.forEach(id => {
+    const it = byId[id]; if (!it) throw new Error('ORDER missing ' + id);
+    it.cat = cat; it.grp = grp; sorted.push(it); delete byId[id];
+  }));
+  if (Object.keys(byId).length) throw new Error('ORDER lacks ' + Object.keys(byId));
+  ITEMS.splice(0, ITEMS.length, ...sorted);
+})();
+
+</script>
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  const state = { cat: 'all', q: '', kg: null, age: null, tbsa: null };
+  const catName = Object.fromEntries(CATS.map(c => [c.id, c.name]));
+
+  function readPt(){
+    const kg = parseFloat($('kg').value);
+    const a = parseFloat($('age').value);
+    state.kg = isFinite(kg) && kg > 0 ? kg : null;
+    state.age = isFinite(a) && a >= 0 ? ($('ageU').value === 'm' ? a / 12 : a) : null;
+  }
+  const P = () => ({ kg: state.kg, age: state.age, tbsa: state.tbsa });
+
+  function esc(s){ return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+  function strip(h){ return h.replace(/<[^>]+>/g, ''); }
+
+  function itemText(it){
+    let t = [it.title, it.en, it.kw, it.src];
+    it.sec.forEach(s => {
+      t.push(s.h);
+      if (s.list) t.push(...s.list); if (s.ol) t.push(...s.ol);
+      if (s.text) t.push(s.text); if (s.table) s.table.forEach(r => t.push(...r));
+    });
+    return strip(t.join(' ')).toLowerCase();
+  }
+  ITEMS.forEach(it => it._t = itemText(it));
+
+  function badges(it){
+    let b = '';
+    if (it.tags && it.tags.includes('online')) b += '<span class="badge b-online">線上醫療指導</span>';
+    if (it.calc) b += '<span class="badge b-peds">自動計算</span>';
+    return b;
+  }
+
+  function renderCats(){
+    $('cats').innerHTML = CATS.map(c =>
+      `<button data-c="${c.id}" class="${state.cat === c.id ? 'on' : ''}">${c.name}</button>`).join('');
+  }
+
+  function renderList(){
+    document.body.classList.remove('detail');
+    const terms = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let list = ITEMS.filter(it => (state.cat === 'all' || it.cat === state.cat) && terms.every(w => it._t.includes(w)));
+    if (!list.length){ $('main').innerHTML = '<div class="empty">找不到符合的項目</div>'; return; }
+    let html = '', last = '', lastG = null;
+    list.forEach(it => {
+      if (state.cat === 'all' && it.cat !== last){ html += `<div class="grp">${catName[it.cat]}</div>`; last = it.cat; lastG = null; }
+      const g = it.cat + '|' + it.grp;
+      if (it.grp && g !== lastG){ html += `<div class="sub">${it.grp}</div>`; }
+      lastG = g;
+      let c = '';
+      if (it.calc && (state.kg || state.age != null)){
+        const r = it.calc(P());
+        if (r && !/muted/.test(r.slice(0, 30))) c = `<div class="c">${r}</div>`;
+      }
+      html += `<button class="item" data-id="${it.id}"><div class="t">${hl(it.title, terms)}</div>`
+        + `<div class="e">${esc(it.en)}</div><div class="m">${badges(it)}<span class="badge b-src">${esc(it.src)}</span></div>${c}</button>`;
+    });
+    $('main').innerHTML = html;
+  }
+  function hl(s, terms){
+    let out = esc(s);
+    terms.forEach(w => { if (w) out = out.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`); });
+    return out;
+  }
+
+  function renderSec(s){
+    let body = '';
+    if (s.text) body += `<p>${s.text}</p>`;
+    if (s.list) body += '<ul>' + s.list.map(x => `<li>${x}</li>`).join('') + '</ul>';
+    if (s.ol) body += '<ol>' + s.ol.map(x => `<li>${x}</li>`).join('') + '</ol>';
+    if (s.table){
+      const [h, ...rows] = s.table;
+      body += '<table><thead><tr>' + h.map(x => `<th>${x}</th>`).join('') + '</tr></thead><tbody>'
+        + rows.map(r => '<tr>' + r.map(x => `<td>${x}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+    }
+    return `<section class="sec ${s.kind ? 'k-' + s.kind : ''}"><h3>${s.h}</h3>${body}</section>`;
+  }
+
+  function renderDetail(it){
+    document.body.classList.add('detail');
+    let calc = '';
+    if (it.calc){
+      const tb = it.tags && it.tags.includes('tbsa')
+        ? `<div style="margin-top:8px">%TBSA（二度＋三度）<input id="tbsa" type="number" inputmode="decimal" min="0" max="100" value="${state.tbsa ?? ''}"></div>` : '';
+      calc = `<div class="calc"><div class="lab">依目前體重／年齡</div><div id="calcOut">${it.calc(P())}</div>${tb}</div>`;
+    }
+    $('main').innerHTML = `<h2 class="d-h">${it.title}</h2><div class="d-e">${esc(it.en)}</div>`
+      + `<div class="m" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${badges(it)}</div>`
+      + calc + it.sec.map(renderSec).join('')
+      + `<div class="src">出處：${esc(it.src)}（${catName[it.cat]}${it.grp ? '・' + it.grp : ''}）</div>`;
+    const t = $('tbsa');
+    if (t) t.addEventListener('input', () => {
+      const v = parseFloat(t.value); state.tbsa = isFinite(v) && v > 0 ? v : null;
+      $('calcOut').innerHTML = it.calc(P());
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function route(){
+    const id = decodeURIComponent(location.hash.slice(1));
+    const it = ITEMS.find(x => x.id === id);
+    if (it) renderDetail(it); else renderList();
+  }
+
+  $('cats').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.cat = b.dataset.c; renderCats(); renderList();
+  });
+  $('main').addEventListener('click', e => {
+    const b = e.target.closest('.item'); if (!b) return;
+    location.hash = b.dataset.id;
+  });
+  $('q').addEventListener('input', () => {
+    state.q = $('q').value; $('qx').style.display = state.q ? 'block' : 'none'; renderList();
+  });
+  $('qx').addEventListener('click', () => { $('q').value = ''; state.q = ''; $('qx').style.display = 'none'; renderList(); $('q').focus(); });
+  ['kg', 'age', 'ageU'].forEach(id => $(id).addEventListener('input', () => { readPt(); route(); }));
+  $('clr').addEventListener('click', () => { $('kg').value = ''; $('age').value = ''; state.tbsa = null; readPt(); route(); });
+  $('back').addEventListener('click', () => { if (history.length > 1) history.back(); else location.hash = ''; });
+  window.addEventListener('hashchange', route);
+
+  $('foot').innerHTML = '依據：桃園市政府緊急傷病患救護作業程序手冊（113年修正核定，114年2月版）<br>'
+    + '黃框為原給藥卡內容或與舊卡差異。本頁為查詢輔助，處置以手冊原文及線上醫療指導為準。<br>'
+    + '體重、年齡不會儲存，重新開啟即清空。';
+
+  renderCats(); route();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
