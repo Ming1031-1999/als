@@ -17,21 +17,21 @@
   --bg:#f4f5f7;--card:#fff;--ink:#14171c;--sub:#5b6472;--line:#e2e5ea;
   --accent:#c8102e;--chip:#eceef2;--chipOn:#14171c;--chipOnInk:#fff;
   --dose:#0f7a4a;--doseBg:#e9f6ef;--warn:#b42318;--warnBg:#fdecea;
-  --online:#1d4ed8;--onlineBg:#e8efff;--ind:#15803d;--indBg:#dcf5e3;--legacy:#8a5a00;--legacyBg:#fff5df;
+  --online:#1d4ed8;--onlineBg:#e8efff;--ext:#7c3aed;--extBg:#f1eaff;--ind:#15803d;--indBg:#dcf5e3;--legacy:#8a5a00;--legacyBg:#fff5df;
   --calcBg:#14171c;--calcInk:#fff;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]){
     --bg:#0e1013;--card:#181b20;--ink:#eef0f3;--sub:#9aa3b0;--line:#2a2f37;
     --accent:#ff4d5e;--chip:#22262d;--chipOn:#eef0f3;--chipOnInk:#0e1013;
     --dose:#5fd39a;--doseBg:#11261c;--warn:#ff7a6e;--warnBg:#2a1513;
-    --online:#8fb0ff;--onlineBg:#141d33;--ind:#5fd38a;--indBg:#10301c;--legacy:#f0c062;--legacyBg:#2a2210;
+    --online:#8fb0ff;--onlineBg:#141d33;--ext:#b794ff;--extBg:#221a36;--ind:#5fd38a;--indBg:#10301c;--legacy:#f0c062;--legacyBg:#2a2210;
     --calcBg:#eef0f3;--calcInk:#0e1013;
   }}
 :root[data-theme=dark]{
     --bg:#0e1013;--card:#181b20;--ink:#eef0f3;--sub:#9aa3b0;--line:#2a2f37;
     --accent:#ff4d5e;--chip:#22262d;--chipOn:#eef0f3;--chipOnInk:#0e1013;
     --dose:#5fd39a;--doseBg:#11261c;--warn:#ff7a6e;--warnBg:#2a1513;
-    --online:#8fb0ff;--onlineBg:#141d33;--ind:#5fd38a;--indBg:#10301c;--legacy:#f0c062;--legacyBg:#2a2210;
+    --online:#8fb0ff;--onlineBg:#141d33;--ext:#b794ff;--extBg:#221a36;--ind:#5fd38a;--indBg:#10301c;--legacy:#f0c062;--legacyBg:#2a2210;
     --calcBg:#eef0f3;--calcInk:#0e1013;
   }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -115,6 +115,13 @@ mark{background:#ffe27a;color:#14171c;border-radius:3px;padding:0 1px}
 .dttl{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:48px;text-align:center}
 #dbody{padding:10px 14px 60px;max-width:760px;margin:0 auto}
 body.detail{overflow:hidden}
+.extbtn{border:1.5px solid var(--ext);color:var(--ext);background:transparent;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+.extbtn.on{background:var(--ext);color:#fff}
+.item.x{border-left:5px solid var(--ext)}
+.b-ext{background:var(--extBg);color:var(--ext)}
+.grp.x{color:var(--ext)}
+.exthint{display:block;width:100%;border:1px dashed var(--ext);background:var(--extBg);color:var(--ext);border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:600;font-size:15px;text-align:left}
+.xnote{background:var(--extBg);color:var(--ext);border-radius:12px;padding:8px 12px;margin:8px 0 2px;font-size:14px;font-weight:600}
 </style>
 </head>
 <body>
@@ -122,6 +129,7 @@ body.detail{overflow:hidden}
 <header>
   <div class="top">
     <div class="brand"><i></i><span>ALS 處置查詢</span></div>
+    <button class="extbtn" id="extbtn" aria-pressed="false">延伸</button>
   </div>
   <div class="search">
     <input id="q" type="search" placeholder="搜尋：藥名、處置、症狀…" autocomplete="off" enterkeyhint="search">
@@ -166,6 +174,7 @@ const CATS = [
   { id: 'spe', name: '特殊' },
   { id: 'wild', name: '野外' },
   { id: 'ref', name: '參考值' },
+  { id: 'ext', name: '延伸（須線上）' },
 ];
 
 const f1 = (n) => (Math.round(n * 10) / 10).toString();
@@ -1142,8 +1151,301 @@ const ITEMS = [
   },
 ];
 
+// ───────── 延伸處置（非本手冊流程，須線上醫療指導） ─────────
+// 只用本手冊已有的藥品／器材，延伸到流程未寫的情境。
+// 依據：EMT-P 高級救護技術員教科書第三版、AHA 指引、PubMed 文獻
+const OLMC_EXT = {
+  h: '須啟動線上醫療指導', kind: 'online',
+  text: '<b>非本手冊流程</b>。依線上一「特殊狀況，無法使用一般救護常規」申請線上醫療指導（p.27–28），<b>醫師同意並依指示</b>才執行，劑量以醫師指示為準。',
+};
+const EXT = [
+  {
+    id: 'x-asthma', cat: 'ext', title: '嚴重氣喘：Epinephrine IM（非野外）', en: 'Severe Asthma – Epinephrine IM',
+    kw: '延伸 氣喘 重積 status asthmaticus 腎上腺素 IM 肌肉注射', src: '延伸｜手冊 p.154–155（野外）；教科書 ch45 p.1205',
+    tags: ['online', 'ext', 'peds'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '嚴重氣喘，Combivent 氣霧（或 2 次自備支氣管擴張劑）後仍<b>症狀加劇</b>',
+        '症狀加劇：意識改變及發紺；呼吸＜10 或＞29；SpO2＜90% 合併呼吸動力不足（p.55）',
+        '手冊只把 Epinephrine IM 用在野外地區嚴重氣喘，一般地區沒有寫',
+      ] },
+      { h: '劑量（同手冊野外流程）', kind: 'dose', list: [
+        'Epinephrine 1：1000 <b>IM 0.3–0.5 mg（0.3–0.5 mL）</b>',
+        '小兒：0.01 mg/kg，最高 0.3 mg（同致命性過敏）',
+        '未改善每 10–15 分鐘重複，第 2 次下針遠離第 1 次部位',
+      ] },
+      { h: '依據', list: [
+        '手冊特殊十五 p.154–155：野外嚴重氣喘症狀加劇 → EMT-P 給 Epinephrine IM',
+        '教科書 ch45 p.1205：嚴重氣喘處置與嚴重過敏類似，IM 0.3–0.5 mg',
+        '教科書 ch16 p.402：Epinephrine 為強力 β2 致效劑，可解除致命性氣喘的支氣管痙攣',
+      ] },
+      { h: '注意', list: ['可能導致心肌缺血、心絞痛（ch16 p.402）；年長或有冠心病史者請醫師權衡'] },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (isAdult(p)) return '成人 <b>0.3–0.5 mg ＝ 0.3–0.5 mL</b>（1：1000）';
+      const mg = Math.min(0.01 * p.kg, 0.3);
+      return `小兒 <b>${f2(mg)} mg ＝ ${f2(mg)} mL</b>（1：1000）${0.01 * p.kg > 0.3 ? '（已達上限）' : ''}` + TEEN(p);
+    },
+  },
+  {
+    id: 'x-croup', cat: 'ext', title: '哮吼／上呼吸道阻塞：Epinephrine 氣霧', en: 'Croup – Nebulized Epinephrine',
+    kw: '延伸 哮吼 croup stridor 喘鳴 犬吠咳 上呼吸道 腎上腺素 氣霧', src: '延伸｜手冊 p.107；教科書 ch48 p.1278',
+    tags: ['online', 'ext', 'peds'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '兒童哮吼（犬吠咳、吸氣性 Stridor），中重度呼吸窘迫',
+        '手冊只把 Epinephrine 氣霧用在吸入性灼傷，哮吼沒有寫',
+      ] },
+      { h: '劑量：兩個來源不同，請醫師決定', kind: 'dose', list: [
+        '<b>手冊吸入性灼傷的配法</b>（p.107）：Epinephrine 1 mg＋N/S 3 mL；3 個月–1 歲 1/2；＜3 個月 1/4；專用面罩 6 L/min',
+        '<b>文獻劑量</b>：L-epinephrine 1：1000 <b>5 mL</b>（＝5 mg）氣霧（Klassen 1999 回顧）',
+      ] },
+      { h: '處置重點（教科書 ch48 p.1278）', list: [
+        '給氧，盡量避免病童躁動不安',
+        '讓病童採舒適姿勢（常由家長抱著）',
+        '準備 BVM、較小號氣管內管',
+        '突然呼吸停止：暢通呼吸道 → BVM 通氣',
+      ] },
+      { h: '實證', list: [
+        '小型 RCT（n＝31，6 個月–6 歲）：L-epinephrine 與 racemic epinephrine 氣霧效果相當，副作用無差異（Waisman 1992，Pediatrics）',
+        '效果短暫，可能復發，一定要送醫',
+      ] },
+    ],
+  },
+  {
+    id: 'x-amio', cat: 'ext', title: '穩定寬 QRS 頻脈：Amiodarone', en: 'Stable Wide-Complex Tachycardia',
+    kw: '延伸 Amiodarone 臟得樂 寬QRS VT 心室頻脈 穩定 頻脈', src: '延伸｜教科書 ch34 p.922',
+    tags: ['online', 'ext'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '規則寬 QRS 頻脈，判斷為<b>心室頻脈</b>，意識清楚、<b>血行穩定</b>',
+        '手冊只處理不穩定頻脈（同步整流）與窄 QRS 迷走神經刺激；穩定寬 QRS 沒有給藥流程',
+      ] },
+      { h: '劑量（教科書）', kind: 'dose', list: [
+        'Amiodarone <b>150 mg 緩慢靜注 10 分鐘</b>，必要時可重複',
+        '一天靜注最大劑量 2.2 g',
+        '稀釋方式與滴速依醫師指示',
+      ] },
+      { h: '注意', kind: 'warn', list: [
+        '過程中一旦轉為不穩定（意識改變、低血壓、休克、胸痛、急性心衰竭）→ 依手冊同步整流',
+        '先做 12 導程心電圖並傳給醫師判讀',
+      ] },
+    ],
+  },
+  {
+    id: 'x-epidrip', cat: 'ext', title: 'Epinephrine 靜脈滴注（緩脈／嚴重低血壓）', en: 'Epinephrine Infusion',
+    kw: '延伸 Epinephrine 腎上腺素 點滴 滴注 infusion 緩脈 低血壓 休克 升壓', src: '延伸｜教科書 ch34 p.924–926；ch16 p.402',
+    tags: ['online', 'ext'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '有症狀的緩脈，Atropine 或 TCP 無效（教科書 ch34 p.925）',
+        '嚴重低血壓（教科書 ch16 p.402）',
+        '手冊沒有 Epinephrine 靜脈滴注',
+      ] },
+      { h: '配法與劑量（教科書）', kind: 'dose', list: [
+        '<b>Epinephrine 1 mg 加入 D5W 500 mL → 2 μg/mL</b>',
+        '從 <b>1–2 μg/min</b> 開始，依反應調整，範圍 <b>2–10 μg/min</b>',
+      ] },
+      { h: '滴數換算（20 滴／mL 輸液套管）', table: [
+        ['μg/min', 'mL/min', '滴／分'],
+        ['2', '1', '20（約 3 秒 1 滴）'],
+        ['5', '2.5', '50'],
+        ['10', '5', '100'],
+      ] },
+      { h: '注意', kind: 'warn', list: [
+        '換算以 20 滴／mL 計（手冊 TXA 100 mL 10 分鐘＝每秒 3 滴，與此相符）；套管不同請重算',
+        '車上無輸液幫浦，滴速不穩，需持續監測血壓、心率、心律',
+        '可能導致心肌缺血、心律不整；低血容者應先補充輸液',
+        '在輸液袋上標記藥名、劑量、濃度',
+      ] },
+    ],
+  },
+  {
+    id: 'x-pedsshock', cat: 'ext', title: '小兒非創傷休克：輸液 20 mL/kg＋IO', en: 'Pediatric Shock – Fluid Bolus',
+    kw: '延伸 小兒 兒童 休克 脫水 敗血 輸液 bolus IO 骨針', src: '延伸｜教科書 ch48 p.1279；手冊 p.82',
+    tags: ['online', 'ext', 'peds'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '小兒非創傷休克（脫水、敗血等），CRT＞3 秒、心搏過速、活力差',
+        '手冊非創傷休克只寫「考慮靜脈輸液」，沒有小兒劑量；IO 只寫在 OHCA 與創傷',
+      ] },
+      { h: '劑量（教科書）', kind: 'dose', list: [
+        'N/S 或 LR <b>20 mL/kg</b> 快速給，每次給完再評估',
+        '低血容休克可能需要分 3 次以上給到 <b>60 mL/kg</b>',
+        '心因性休克只給 <b>5–10 mL/kg</b>',
+        '打不上靜脈 → 考慮 <b>IO</b>',
+      ] },
+      { h: '小兒低血壓（1–10 歲）', text: 'SBP 下限＝70＋2×年齡；兒童代償好，血壓下降是晚期徵象，不要只看血壓。' },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (isAdult(p)) return '<span class="muted">此卡為小兒劑量；成人依醫師指示</span>';
+      const b = Math.round(20 * p.kg);
+      return `每次 <b>${b} mL</b>（20 mL/kg）；累計上限約 ${Math.round(60 * p.kg)} mL（60 mL/kg）`
+        + `<br>心因性：${Math.round(5 * p.kg)}–${Math.round(10 * p.kg)} mL`;
+    },
+  },
+  {
+    id: 'x-bicarb', cat: 'ext', title: 'Sodium Bicarbonate：鈉通道阻斷劑中毒／高血鉀', en: 'Sodium Bicarbonate – TCA / Hyperkalemia',
+    kw: '延伸 碳酸氫鈉 小蘇打 bicarbonate 三環抗憂鬱劑 TCA 鈉離子通道 高血鉀 洗腎 透析 寬QRS', src: '延伸｜教科書 ch50 p.1355、ch41 p.1083；AHA 2023',
+    tags: ['online', 'ext', 'peds'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '<b>三環抗憂鬱劑等鈉離子通道阻斷劑中毒</b>：心搏過速合併寬 QRS（＞100 ms）是早期徵象，醫療指導會要求早期給予（教科書 ch50 p.1355）',
+        '<b>疑似高血鉀</b>（洗腎病人、T 波高尖、寬 QRS 緩脈、正弦波）：教科書 ch41 p.1083 列為醫療指導醫師指示下可給的藥物之一',
+        '手冊只把 Sodium Bicarbonate 用在懸吊症候群',
+      ] },
+      { h: '劑量', kind: 'dose', list: [
+        '本手冊品項：<b>20 mL/amp，每支 17 mEq</b>（p.162）',
+        '鈉通道阻斷劑中毒（AHA 2023）：成人起始 <b>50–150 mEq</b>（約 3–9 支）；小兒 <b>1–3 mEq/kg</b>',
+        '高血鉀：教科書沒有寫劑量，依醫師指示',
+      ] },
+      { h: '注意', kind: 'warn', list: [
+        '不可與鈣劑、Dopamine 等同一管路（教科書 ch16 p.403、416）',
+        'AHA 2023 註明成人與小兒用的濃度不同；小兒是否稀釋依醫師指示',
+        '可能造成高血鈉、鹼血症、低血鉀（AHA 2023）',
+      ] },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (isAdult(p)) return '成人 50–150 mEq ≈ <b>3–9 支</b>（每支 17 mEq）';
+      const lo = p.kg, hi = 3 * p.kg;
+      return `小兒 <b>${Math.round(lo)}–${Math.round(hi)} mEq</b> ≈ ${f1(lo / 17)}–${f1(hi / 17)} 支（${Math.round(lo / 17 * 20)}–${Math.round(hi / 17 * 20)} mL）` + TEEN(p);
+    },
+  },
+  {
+    id: 'x-op', cat: 'ext', title: '有機磷中毒：Atropine 超過 3 mg', en: 'Organophosphate – Atropine Escalation',
+    kw: '延伸 有機磷 農藥 Atropine 阿托平 加倍 atropinization Killer B', src: '延伸｜教科書 ch50 p.1371；AHA 2023',
+    tags: ['online', 'ext', 'peds'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '有機磷／氨基甲酸鹽中毒，手冊最大劑量 <b>3 mg</b> 已給完，Killer B（緩脈、支氣管痙攣、分泌物增加）仍未改善',
+      ] },
+      { h: '劑量：兩個來源', kind: 'dose', list: [
+        '<b>教科書</b>：成人每次 1–2 mg IV，每 5 分鐘重複；小兒 0.02 mg/kg（0.01–0.04，不可低於 0.1 mg）',
+        '<b>AHA 2023</b>：成人起始 1–2 mg、小兒 0.02 mg/kg，<b>每 5 分鐘加倍</b>',
+        '終點：支氣管分泌物明顯減少、支氣管痙攣、緩脈與低血壓改善',
+      ] },
+      { h: '注意', list: [
+        '依終點給，不是看心跳；心搏過速不是停藥理由（教科書：有機磷沒有特別禁忌）',
+        '先確認除污與自身防護（同手冊特殊四）',
+      ] },
+    ],
+    calc: (p) => {
+      if (!p.kg) return NEED_KG;
+      if (isAdult(p)) return '成人每次 <b>1–2 mg</b>';
+      return `小兒每次 <b>${f2(Math.max(0.02 * p.kg, 0.1))} mg</b>（0.02 mg/kg，不低於 0.1 mg）` + TEEN(p);
+    },
+  },
+  {
+    id: 'x-crush', cat: 'ext', title: '壓砸症候群：輸液＋Sodium Bicarbonate', en: 'Crush Syndrome',
+    kw: '延伸 壓砸 擠壓 crush 受困 橫紋肌溶解 高血鉀 碳酸氫鈉', src: '延伸｜教科書 ch30 p.802；手冊 p.161–162',
+    tags: ['online', 'ext'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '肢體遭重物長時間壓迫（尤其＞4 小時）的受困者，<b>脫困前</b>',
+        '手冊只寫懸吊症候群；壓砸症候群病理類似但沒有流程',
+      ] },
+      { h: '輸液（教科書，脫困前開始）', kind: 'dose', list: [
+        'N/S 每小時 <b>1 L</b>（或 10–15 mL/kg/hr）',
+        '總量 2 L 後可降到每小時 0.5 L',
+        '也可 N/S 與 D5W 交互使用',
+      ] },
+      { h: 'Sodium Bicarbonate（教科書：必要時尋求醫療指導）', kind: 'dose', list: [
+        '<b>2 支（約 35 mEq）加入 N/S 500 mL，半小時內滴完</b>',
+        '點滴袋上標記藥名、劑量、流速',
+        '對照：手冊懸吊症候群是 3 支加入輸液',
+      ] },
+      { h: '監測', list: [
+        '心律：高血鉀變化（T 波高尖）',
+        '腔室症候群',
+        '脫困後 XABCDE',
+      ] },
+    ],
+  },
+  {
+    id: 'x-ndc', cat: 'ext', title: '非創傷張力性氣胸：針刺減壓', en: 'Non-traumatic Tension Pneumothorax',
+    kw: '延伸 自發性氣胸 張力性氣胸 COPD 氣喘 正壓通氣 針刺減壓', src: '延伸｜手冊 p.103–104；教科書 ch35 p.952–958',
+    tags: ['online', 'ext'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '自發性氣胸、COPD／氣喘、插管後正壓通氣等非創傷病人，出現<b>張力性氣胸</b>表現',
+        '嚴重呼吸窘迫或通氣困難、患側呼吸音變小或消失、SBP＜90',
+        '手冊針刺減壓寫在創傷流程；非創傷沒有寫',
+      ] },
+      { h: '步驟（同手冊 p.104）', ol: [
+        '16 號針；患側第五肋間腋前線，或第二肋間鎖骨中線，沿第三肋骨上緣',
+        '消毒約 5 cm，垂直置入',
+        '有空氣洩出 → 軟針推到底、抽出硬針、固定軟針',
+        '未改善可患側另一處再做 1 次',
+      ] },
+      { h: '依據', list: [
+        '教科書 ch35 p.958：自發性氣胸要評估是否出現張力性氣胸徵象',
+        '教科書 ch35 p.953：COPD 病人用過正壓呼吸後較容易出現氣胸',
+      ] },
+    ],
+  },
+  {
+    id: 'x-txa-tbi', cat: 'ext', title: '頭部外傷：Transamine（無休克）', en: 'TXA for Isolated TBI',
+    kw: '延伸 頭部外傷 TBI 腦傷 傳明酸 Transamine TXA CRASH-3', src: '延伸｜教科書 ch25 p.694；CRASH-3 2019；Rowell 2020',
+    tags: ['online', 'ext'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '頭部外傷，受傷 <b>3 小時內</b>，GCS ≤12，無大量顱外出血（CRASH-3 收案條件）',
+        '手冊的 Transamine 要同時符合「物理止血無效＋SBP＜90／休克＋3 小時內」，單純頭部外傷不符合',
+      ] },
+      { h: '劑量（同手冊配法）', kind: 'dose', text: '<b>1,000 mg 加入 100 mL N/S</b>，約 10 分鐘滴完（每秒約 3 滴）' },
+      { h: '實證：結論不一致', list: [
+        '<b>CRASH-3</b>（RCT，n＝12,737，院內給藥）：3 小時內給藥，整體頭傷死亡 RR 0.94（0.86–1.02）未達顯著；<b>輕中度</b>頭傷 RR 0.78（0.64–0.95）有益，<b>重度</b>無效；血管阻塞事件沒有增加',
+        '<b>Rowell 2020</b>（RCT，到院前 2 小時內給，GCS ≤12、SBP ≥90）：6 個月神經學預後 65% vs 62%，<b>沒有顯著差異</b>',
+        '教科書 ch25 p.694 提到 CRASH-3 對輕中度腦傷有效，但另一篇大型研究結論不同',
+      ] },
+      { h: '注意', list: ['紀錄表註記給藥時間並交接，避免院內重複給藥'] },
+    ],
+  },
+  {
+    id: 'x-pain', cat: 'ext', title: '止痛：Acetaminophen／Ibuprofen（非野外）', en: 'Analgesia outside Wilderness',
+    kw: '延伸 止痛 疼痛 普拿疼 Acetaminophen Ibuprofen 骨折 長途後送', src: '延伸｜手冊 p.176–177（野外）',
+    tags: ['online', 'ext', 'peds'],
+    sec: [
+      OLMC_EXT,
+      { h: '適應症', list: [
+        '非野外地區，但疼痛明顯、後送時間長（如受困、長途轉送），且意識清楚可口服',
+        '手冊只在野外地區給口服止痛',
+      ] },
+      { h: '劑量（同手冊野外流程）', kind: 'dose', list: [
+        'Acetaminophen：≥12 歲 500 mg，每日最高 3,000 mg；6–12 歲 250 mg；3–6 歲 125 mg；＜3 歲不用',
+        'Ibuprofen：成人 200 或 400 mg，每日最高 2,400 mg；兒童每日 20 mg/kg 分 3–4 次；≤7 kg 不用',
+      ] },
+      { h: '禁忌（摘要，詳見野外卡片）', kind: 'warn', list: [
+        'APAP：過敏、肝病或酒癮、孕婦哺乳、已服含 APAP 藥物',
+        'Ibuprofen：NSAIDs 過敏、未控制高血壓或心臟病、肝腎病、懷孕末期',
+        '可能需要手術或出血風險高的傷患，Ibuprofen 請醫師權衡（NSAIDs 會抑制血小板，教科書 ch26 p.713）',
+      ] },
+    ],
+  },
+];
+
+ITEMS.push(...EXT);
+
 // ───────── 排列順序與分組（依現場處置順序） ─────────
 const ORDER = [
+  ['ext', '呼吸', ['x-asthma', 'x-croup']],
+  ['ext', '心律／循環', ['x-amio', 'x-epidrip', 'x-pedsshock']],
+  ['ext', '中毒／電解質', ['x-bicarb', 'x-op']],
+  ['ext', '創傷', ['x-crush', 'x-ndc', 'x-txa-tbi']],
+  ['ext', '止痛', ['x-pain']],
   ['gen', '', ['olmc']],
   ['air', '進階呼吸道（依序升級）', ['ett', 'sga']],
   ['air', '特殊呼吸道狀況', ['fbao', 'trach']],
@@ -1184,6 +1486,8 @@ const OPEN_ALSO = {
   defib: '*', ahf: '*', o2: '*', 'peds-ref': '*',
   shock: ['先排除', '到院前處置'],
   tfluid: ['目標血壓'],
+  'x-epidrip': ['滴數換算（20 滴／mL 輸液套管）'],
+  'x-crush': ['監測'],
 };
 ITEMS.forEach(it => {
   const o = OPEN_ALSO[it.id]; if (!o) return;
@@ -1194,7 +1498,7 @@ ITEMS.forEach(it => {
 <script>
 (function(){
   const $ = (id) => document.getElementById(id);
-  const state = { cat: 'all', q: '', kg: null, age: null, tbsa: null };
+  const state = { cat: 'all', q: '', kg: null, age: null, tbsa: null, ext: false };
   const catName = Object.fromEntries(CATS.map(c => [c.id, c.name]));
   let cur = null; // 目前開啟的項目
 
@@ -1234,24 +1538,31 @@ ITEMS.forEach(it => {
 
   function badges(it){
     let b = '';
+    if (it.cat === 'ext') b += '<span class="badge b-ext">延伸・非本手冊流程</span>';
     if (it.tags && it.tags.includes('online')) b += '<span class="badge b-online">線上醫療指導</span>';
     if (it.calc) b += '<span class="badge b-peds">自動計算</span>';
     return b;
   }
 
   function renderCats(){
-    $('cats').innerHTML = CATS.map(c =>
+    if (!state.ext && state.cat === 'ext') state.cat = 'all';
+    $('cats').innerHTML = CATS.filter(c => c.id !== 'ext' || state.ext).map(c =>
       `<button data-c="${c.id}" class="${state.cat === c.id ? 'on' : ''}">${c.name}</button>`).join('');
   }
 
   const qTerms = () => state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   function renderList(){
     const terms = qTerms();
-    let list = ITEMS.filter(it => (state.cat === 'all' || it.cat === state.cat) && terms.every(w => it._t.includes(w)));
-    if (!list.length){ $('main').innerHTML = '<div class="empty">找不到符合的項目</div>'; return; }
-    let html = '', last = '', lastG = null;
+    const match = it => (state.cat === 'all' || it.cat === state.cat) && terms.every(w => it._t.includes(w));
+    let list = ITEMS.filter(it => match(it) && (state.ext || it.cat !== 'ext'));
+    const hidden = state.ext ? 0 : ITEMS.filter(it => it.cat === 'ext' && terms.length && terms.every(w => it._t.includes(w))).length;
+    const hint = hidden ? `<button class="exthint" id="exthint">延伸處置另有 ${hidden} 筆符合，點此顯示</button>` : '';
+    let html = state.ext && state.cat === 'all' && !terms.length ? '<div class="xnote">延伸處置已顯示：非本手冊流程，須線上醫療指導</div>' : '';
+    if (!list.length){ $('main').innerHTML = hint + '<div class="empty">找不到符合的項目</div>'; return; }
+    html += hint;
+    let last = '', lastG = null;
     list.forEach(it => {
-      if (state.cat === 'all' && it.cat !== last){ html += `<div class="grp">${catName[it.cat]}</div>`; last = it.cat; lastG = null; }
+      if (state.cat === 'all' && it.cat !== last){ html += `<div class="grp${it.cat === 'ext' ? ' x' : ''}">${catName[it.cat]}</div>`; last = it.cat; lastG = null; }
       const g = it.cat + '|' + it.grp;
       if (it.grp && g !== lastG){ html += `<div class="sub">${it.grp}</div>`; }
       lastG = g;
@@ -1260,7 +1571,7 @@ ITEMS.forEach(it => {
         const r = it.calc(P());
         if (r && !/muted/.test(r.slice(0, 30))) c = `<div class="c">${r}</div>`;
       }
-      html += `<button class="item" data-id="${it.id}"><div class="t">${hl(it.title, terms)}</div>`
+      html += `<button class="item${it.cat === 'ext' ? ' x' : ''}" data-id="${it.id}"><div class="t">${hl(it.title, terms)}</div>`
         + `<div class="e">${esc(it.en)}</div><div class="m">${badges(it)}<span class="badge b-src">${esc(it.src)}</span></div>${c}</button>`;
     });
     $('main').innerHTML = html;
@@ -1427,6 +1738,14 @@ ITEMS.forEach(it => {
   detail.addEventListener('touchend', endSwipe);
   detail.addEventListener('touchcancel', endSwipe);
 
+  function setExt(on){
+    state.ext = on;
+    const b = $('extbtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    b.textContent = on ? '延伸 ✓' : '延伸';
+    renderCats(); renderList();
+  }
+  $('extbtn').addEventListener('click', () => setExt(!state.ext));
+  $('main').addEventListener('click', e => { if (e.target.id === 'exthint') setExt(true); });
   $('cats').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     state.cat = b.dataset.c; renderCats(); renderList();
