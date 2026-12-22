@@ -89,6 +89,13 @@ body{overflow-x:hidden}
 .sec li{margin:3px 0}
 .sec p{margin:0}
 .k-dose{border-left-color:var(--dose)}.k-dose h3{color:var(--dose)}
+.more summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.more summary::-webkit-details-marker{display:none}
+.more summary h3{margin:0}
+.more summary:after{content:"展開 ▾";font-size:13px;color:var(--sub);white-space:nowrap}
+.more[open] summary{margin-bottom:6px}.more[open] summary:after{content:"收合 ▴"}
+.more:not([open]){padding-top:9px;padding-bottom:9px}
+.tog{margin-left:auto;border:0;background:var(--chip);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
 .k-ind{border-left-color:var(--ind);background:var(--indBg)}.k-ind h3{color:var(--ind)}
 .k-warn{border-left-color:var(--warn);background:var(--warnBg)}.k-warn h3{color:var(--warn)}
 .k-online{border-left-color:var(--online);background:var(--onlineBg)}.k-online h3{color:var(--online)}
@@ -1144,6 +1151,19 @@ const ORDER = [
   ITEMS.splice(0, ITEMS.length, ...sorted);
 })();
 
+// ───────── 預設展開（其餘補充說明預設收合，可點開） ─────────
+// 自動展開：適應症／時機類、禁忌、劑量、線上醫療指導、步驟／流程／方法
+// 下列為額外指定一律展開的區塊（'*' = 整張卡全部展開）
+const OPEN_ALSO = {
+  defib: '*', ahf: '*', o2: '*', 'peds-ref': '*',
+  shock: ['先排除', '到院前處置'],
+  tfluid: ['目標血壓'],
+};
+ITEMS.forEach(it => {
+  const o = OPEN_ALSO[it.id]; if (!o) return;
+  it.sec.forEach(s => { if (o === '*' || o.includes(s.h)) s.open = true; });
+});
+
 </script>
 <script>
 (function(){
@@ -1214,7 +1234,8 @@ const ORDER = [
 
   // 適應症／使用時機／對象／條件 → 綠色卡片
   const IND_RE = /適應症|時機|^對象|^條件|要件|致命性過敏（任一）|^也適用/;
-  function renderSec(s){
+  const isOpen = (s, kind) => s.open || ['ind', 'warn', 'dose', 'online'].includes(kind) || !!s.ol || /步驟|流程|方法/.test(s.h);
+  function renderSec(s, terms){
     let body = '';
     if (s.text) body += `<p>${s.text}</p>`;
     if (s.list) body += '<ul>' + s.list.map(x => `<li>${x}</li>`).join('') + '</ul>';
@@ -1225,11 +1246,16 @@ const ORDER = [
         + rows.map(r => '<tr>' + r.map(x => `<td>${x}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
     }
     const kind = s.kind || (IND_RE.test(s.h) ? 'ind' : '');
-    return `<section class="sec ${kind ? 'k-' + kind : ''}"><h3>${s.h}</h3>${body}</section>`;
+    const cls = `sec ${kind ? 'k-' + kind : ''}`;
+    if (isOpen(s, kind)) return `<section class="${cls}"><h3>${s.h}</h3>${body}</section>`;
+    const hit = terms.length && terms.some(w => strip(s.h + ' ' + body).toLowerCase().includes(w));
+    return `<details class="${cls} more"${hit ? ' open' : ''}><summary><h3>${s.h}</h3></summary>${body}</details>`;
   }
 
+  const qTerms = () => state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   function renderDetail(it){
     document.body.classList.add('detail');
+    const more = it.sec.some(x => !isOpen(x, x.kind || (IND_RE.test(x.h) ? 'ind' : '')));
     let calc = '';
     if (it.calc){
       const tb = it.tags && it.tags.includes('tbsa')
@@ -1237,9 +1263,18 @@ const ORDER = [
       calc = `<div class="calc"><div class="lab">依目前體重／年齡</div><div id="calcOut">${it.calc(P())}</div>${tb}</div>`;
     }
     $('main').innerHTML = `<h2 class="d-h">${it.title}</h2><div class="d-e">${esc(it.en)}</div>`
-      + `<div class="m" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${badges(it)}</div>`
-      + calc + it.sec.map(renderSec).join('')
+      + `<div class="m" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${badges(it)}`
+      + (more ? `<button class="tog" id="tog">展開全部說明</button>` : '') + `</div>`
+      + calc + it.sec.map(x => renderSec(x, qTerms())).join('')
+
       + `<div class="src">出處：${esc(it.src)}（${catName[it.cat]}${it.grp ? '・' + it.grp : ''}）</div>`;
+    const tog = $('tog');
+    if (tog){
+      const sync = () => { const all = [...$('main').querySelectorAll('details.more')]; tog.textContent = all.every(d => d.open) ? '收合補充說明' : '展開全部說明'; };
+      tog.addEventListener('click', () => { const all = [...$('main').querySelectorAll('details.more')]; const op = !all.every(d => d.open); all.forEach(d => d.open = op); sync(); });
+      if (window._tsync) $('main').removeEventListener('toggle', window._tsync, true);
+      window._tsync = sync; $('main').addEventListener('toggle', sync, true); sync();
+    }
     const t = $('tbsa');
     if (t) t.addEventListener('input', () => {
       const v = parseFloat(t.value); state.tbsa = isFinite(v) && v > 0 ? v : null;
