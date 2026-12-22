@@ -17,21 +17,21 @@
   --bg:#f4f5f7;--card:#fff;--ink:#14171c;--sub:#5b6472;--line:#e2e5ea;
   --accent:#c8102e;--chip:#eceef2;--chipOn:#14171c;--chipOnInk:#fff;
   --dose:#0f7a4a;--doseBg:#e9f6ef;--warn:#b42318;--warnBg:#fdecea;
-  --online:#1d4ed8;--onlineBg:#e8efff;--legacy:#8a5a00;--legacyBg:#fff5df;
+  --online:#1d4ed8;--onlineBg:#e8efff;--ind:#15803d;--indBg:#dcf5e3;--legacy:#8a5a00;--legacyBg:#fff5df;
   --calcBg:#14171c;--calcInk:#fff;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]){
     --bg:#0e1013;--card:#181b20;--ink:#eef0f3;--sub:#9aa3b0;--line:#2a2f37;
     --accent:#ff4d5e;--chip:#22262d;--chipOn:#eef0f3;--chipOnInk:#0e1013;
     --dose:#5fd39a;--doseBg:#11261c;--warn:#ff7a6e;--warnBg:#2a1513;
-    --online:#8fb0ff;--onlineBg:#141d33;--legacy:#f0c062;--legacyBg:#2a2210;
+    --online:#8fb0ff;--onlineBg:#141d33;--ind:#5fd38a;--indBg:#10301c;--legacy:#f0c062;--legacyBg:#2a2210;
     --calcBg:#eef0f3;--calcInk:#0e1013;
   }}
 :root[data-theme=dark]{
     --bg:#0e1013;--card:#181b20;--ink:#eef0f3;--sub:#9aa3b0;--line:#2a2f37;
     --accent:#ff4d5e;--chip:#22262d;--chipOn:#eef0f3;--chipOnInk:#0e1013;
     --dose:#5fd39a;--doseBg:#11261c;--warn:#ff7a6e;--warnBg:#2a1513;
-    --online:#8fb0ff;--onlineBg:#141d33;--legacy:#f0c062;--legacyBg:#2a2210;
+    --online:#8fb0ff;--onlineBg:#141d33;--ind:#5fd38a;--indBg:#10301c;--legacy:#f0c062;--legacyBg:#2a2210;
     --calcBg:#eef0f3;--calcInk:#0e1013;
   }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -89,6 +89,7 @@ body{overflow-x:hidden}
 .sec li{margin:3px 0}
 .sec p{margin:0}
 .k-dose{border-left-color:var(--dose)}.k-dose h3{color:var(--dose)}
+.k-ind{border-left-color:var(--ind);background:var(--indBg)}.k-ind h3{color:var(--ind)}
 .k-warn{border-left-color:var(--warn);background:var(--warnBg)}.k-warn h3{color:var(--warn)}
 .k-online{border-left-color:var(--online);background:var(--onlineBg)}.k-online h3{color:var(--online)}
 .k-legacy{border-left-color:var(--legacy);background:var(--legacyBg)}.k-legacy h3{color:var(--legacy)}
@@ -1211,6 +1212,8 @@ const ORDER = [
     return out;
   }
 
+  // 適應症／使用時機／對象／條件 → 綠色卡片
+  const IND_RE = /適應症|時機|^對象|^條件|要件|致命性過敏（任一）|^也適用/;
   function renderSec(s){
     let body = '';
     if (s.text) body += `<p>${s.text}</p>`;
@@ -1221,7 +1224,8 @@ const ORDER = [
       body += '<table><thead><tr>' + h.map(x => `<th>${x}</th>`).join('') + '</tr></thead><tbody>'
         + rows.map(r => '<tr>' + r.map(x => `<td>${x}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
     }
-    return `<section class="sec ${s.kind ? 'k-' + s.kind : ''}"><h3>${s.h}</h3>${body}</section>`;
+    const kind = s.kind || (IND_RE.test(s.h) ? 'ind' : '');
+    return `<section class="sec ${kind ? 'k-' + kind : ''}"><h3>${s.h}</h3>${body}</section>`;
   }
 
   function renderDetail(it){
