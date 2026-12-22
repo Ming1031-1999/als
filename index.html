@@ -46,7 +46,6 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(saf
 .brand i:before,.brand i:after{content:"";position:absolute;background:#fff;border-radius:1px}
 .brand i:before{left:9px;top:4px;width:4px;height:14px}.brand i:after{left:4px;top:9px;width:14px;height:4px}
 .back{display:none;border:0;background:var(--chip);border-radius:10px;padding:6px 12px;font-weight:600}
-body.detail .back{display:block}
 .search{margin-top:8px;position:relative}
 .search input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 40px 11px 14px;outline:none}
 .search input:focus{border-color:var(--ink)}
@@ -61,8 +60,7 @@ body.detail .back{display:block}
 .cats::-webkit-scrollbar{display:none}
 .cats button{border:0;background:var(--chip);border-radius:999px;padding:7px 14px;white-space:nowrap;font-size:15px;font-weight:600}
 .cats button.on{background:var(--chipOn);color:var(--chipOnInk)}
-body.detail .cats,body.detail .search{display:none}
-main{padding:10px 14px 40px;max-width:760px;margin:0 auto;touch-action:pan-y pinch-zoom}
+main{padding:10px 14px 40px;max-width:760px;margin:0 auto}
 body{overflow-x:hidden}
 .grp{font-size:13px;color:var(--accent);font-weight:800;margin:18px 2px 4px;letter-spacing:1px}
 .sub{font-size:14px;font-weight:700;margin:10px 2px 6px;color:var(--ink);display:flex;align-items:center;gap:8px}
@@ -106,13 +104,24 @@ th{color:var(--sub);font-weight:700;font-size:13px}
 .src{margin-top:16px;font-size:13px;color:var(--sub)}
 footer{font-size:12px;color:var(--sub);text-align:center;padding:0 20px 40px;line-height:1.6}
 mark{background:#ffe27a;color:#14171c;border-radius:3px;padding:0 1px}
+.back{display:none}
+#page{position:relative;background:var(--bg);min-height:100vh}
+#dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9}
+#detail{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transform:translate3d(100%,0,0);visibility:hidden;touch-action:pan-y pinch-zoom}
+#detail.on{visibility:visible;box-shadow:-8px 0 28px rgba(0,0,0,.22)}
+.dhead{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(env(safe-area-inset-top) + 6px) 14px 8px;border-bottom:1px solid var(--line)}
+.dtop{display:flex;align-items:center;gap:6px;min-height:40px}
+.dback{border:0;background:transparent;color:var(--accent);font-weight:600;font-size:17px;padding:6px 8px 6px 0;white-space:nowrap}
+.dttl{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:48px;text-align:center}
+#dbody{padding:10px 14px 60px;max-width:760px;margin:0 auto}
+body.detail{overflow:hidden}
 </style>
 </head>
 <body>
+<div id="page">
 <header>
   <div class="top">
     <div class="brand"><i></i><span>ALS 處置查詢</span></div>
-    <button class="back" id="back">‹ 返回</button>
   </div>
   <div class="search">
     <input id="q" type="search" placeholder="搜尋：藥名、處置、症狀…" autocomplete="off" enterkeyhint="search">
@@ -128,6 +137,23 @@ mark{background:#ffe27a;color:#14171c;border-radius:3px;padding:0 1px}
 </header>
 <main id="main"></main>
 <footer id="foot"></footer>
+</div>
+<div id="dim"></div>
+<section id="detail" aria-hidden="true">
+  <div class="dhead">
+    <div class="dtop">
+      <button class="dback" id="back">‹ 返回</button>
+      <div class="dttl" id="dttl"></div>
+    </div>
+    <div class="pt">
+      <label><span>體重</span><input id="kg2" type="number" inputmode="decimal" min="0" step="0.1" placeholder="—"><span>kg</span></label>
+      <label><span>年齡</span><input id="age2" type="number" inputmode="decimal" min="0" step="1" placeholder="—">
+        <select id="ageU2" aria-label="年齡單位"><option value="y">歲</option><option value="m">月</option></select></label>
+      <button class="clr" id="clr2">清除</button>
+    </div>
+  </div>
+  <div id="dbody"></div>
+</section>
 <script>
 // 資料來源：桃園市政府緊急傷病患救護作業程序手冊（113年修正核定，114年2月版）
 // 頁碼 = 手冊頁碼
@@ -1170,14 +1196,27 @@ ITEMS.forEach(it => {
   const $ = (id) => document.getElementById(id);
   const state = { cat: 'all', q: '', kg: null, age: null, tbsa: null };
   const catName = Object.fromEntries(CATS.map(c => [c.id, c.name]));
+  let cur = null; // 目前開啟的項目
 
+  // 體重／年齡：首頁與內容頁各一組，互相同步
+  const SETS = [['kg', 'age', 'ageU'], ['kg2', 'age2', 'ageU2']];
   function readPt(){
-    const kg = parseFloat($('kg').value);
-    const a = parseFloat($('age').value);
+    const kg = parseFloat($('kg').value), a = parseFloat($('age').value);
     state.kg = isFinite(kg) && kg > 0 ? kg : null;
     state.age = isFinite(a) && a >= 0 ? ($('ageU').value === 'm' ? a / 12 : a) : null;
   }
   const P = () => ({ kg: state.kg, age: state.age, tbsa: state.tbsa });
+  function ptChanged(fromSet){
+    const src = SETS[fromSet], dst = SETS[1 - fromSet];
+    src.forEach((id, i) => { $(dst[i]).value = $(id).value; });
+    readPt(); renderList(); updateCalc();
+  }
+  SETS.forEach((ids, n) => ids.forEach(id => $(id).addEventListener('input', () => ptChanged(n))));
+  ['clr', 'clr2'].forEach(id => $(id).addEventListener('click', () => {
+    SETS.forEach(ids => { $(ids[0]).value = ''; $(ids[1]).value = ''; });
+    state.tbsa = null; const t = $('tbsa'); if (t) t.value = '';
+    readPt(); renderList(); updateCalc();
+  }));
 
   function esc(s){ return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
   function strip(h){ return h.replace(/<[^>]+>/g, ''); }
@@ -1205,9 +1244,9 @@ ITEMS.forEach(it => {
       `<button data-c="${c.id}" class="${state.cat === c.id ? 'on' : ''}">${c.name}</button>`).join('');
   }
 
+  const qTerms = () => state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   function renderList(){
-    document.body.classList.remove('detail');
-    const terms = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = qTerms();
     let list = ITEMS.filter(it => (state.cat === 'all' || it.cat === state.cat) && terms.every(w => it._t.includes(w)));
     if (!list.length){ $('main').innerHTML = '<div class="empty">找不到符合的項目</div>'; return; }
     let html = '', last = '', lastG = null;
@@ -1234,6 +1273,7 @@ ITEMS.forEach(it => {
 
   // 適應症／使用時機／對象／條件 → 綠色卡片
   const IND_RE = /適應症|時機|^對象|^條件|要件|致命性過敏（任一）|^也適用/;
+  const kindOf = (s) => s.kind || (IND_RE.test(s.h) ? 'ind' : '');
   const isOpen = (s, kind) => s.open || ['ind', 'warn', 'dose', 'online'].includes(kind) || !!s.ol || /步驟|流程|方法/.test(s.h);
   function renderSec(s, terms){
     let body = '';
@@ -1245,49 +1285,147 @@ ITEMS.forEach(it => {
       body += '<table><thead><tr>' + h.map(x => `<th>${x}</th>`).join('') + '</tr></thead><tbody>'
         + rows.map(r => '<tr>' + r.map(x => `<td>${x}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
     }
-    const kind = s.kind || (IND_RE.test(s.h) ? 'ind' : '');
+    const kind = kindOf(s);
     const cls = `sec ${kind ? 'k-' + kind : ''}`;
     if (isOpen(s, kind)) return `<section class="${cls}"><h3>${s.h}</h3>${body}</section>`;
     const hit = terms.length && terms.some(w => strip(s.h + ' ' + body).toLowerCase().includes(w));
     return `<details class="${cls} more"${hit ? ' open' : ''}><summary><h3>${s.h}</h3></summary>${body}</details>`;
   }
 
-  const qTerms = () => state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   function renderDetail(it){
-    document.body.classList.add('detail');
-    const more = it.sec.some(x => !isOpen(x, x.kind || (IND_RE.test(x.h) ? 'ind' : '')));
+    cur = it;
+    const more = it.sec.some(x => !isOpen(x, kindOf(x)));
     let calc = '';
     if (it.calc){
       const tb = it.tags && it.tags.includes('tbsa')
         ? `<div style="margin-top:8px">%TBSA（二度＋三度）<input id="tbsa" type="number" inputmode="decimal" min="0" max="100" value="${state.tbsa ?? ''}"></div>` : '';
       calc = `<div class="calc"><div class="lab">依目前體重／年齡</div><div id="calcOut">${it.calc(P())}</div>${tb}</div>`;
     }
-    $('main').innerHTML = `<h2 class="d-h">${it.title}</h2><div class="d-e">${esc(it.en)}</div>`
+    $('dttl').textContent = it.title;
+    $('dbody').innerHTML = `<h2 class="d-h">${it.title}</h2><div class="d-e">${esc(it.en)}</div>`
       + `<div class="m" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${badges(it)}`
       + (more ? `<button class="tog" id="tog">展開全部說明</button>` : '') + `</div>`
       + calc + it.sec.map(x => renderSec(x, qTerms())).join('')
-
       + `<div class="src">出處：${esc(it.src)}（${catName[it.cat]}${it.grp ? '・' + it.grp : ''}）</div>`;
-    const tog = $('tog');
-    if (tog){
-      const sync = () => { const all = [...$('main').querySelectorAll('details.more')]; tog.textContent = all.every(d => d.open) ? '收合補充說明' : '展開全部說明'; };
-      tog.addEventListener('click', () => { const all = [...$('main').querySelectorAll('details.more')]; const op = !all.every(d => d.open); all.forEach(d => d.open = op); sync(); });
-      if (window._tsync) $('main').removeEventListener('toggle', window._tsync, true);
-      window._tsync = sync; $('main').addEventListener('toggle', sync, true); sync();
-    }
     const t = $('tbsa');
     if (t) t.addEventListener('input', () => {
-      const v = parseFloat(t.value); state.tbsa = isFinite(v) && v > 0 ? v : null;
-      $('calcOut').innerHTML = it.calc(P());
+      const v = parseFloat(t.value); state.tbsa = isFinite(v) && v > 0 ? v : null; updateCalc();
     });
-    window.scrollTo(0, 0);
+    syncTog();
+  }
+  function updateCalc(){ if (cur && cur.calc && $('calcOut')) $('calcOut').innerHTML = cur.calc(P()); }
+  function syncTog(){
+    const tog = $('tog'); if (!tog) return;
+    const all = [...$('dbody').querySelectorAll('details.more')];
+    tog.textContent = all.every(d => d.open) ? '收合補充說明' : '展開全部說明';
+  }
+  $('dbody').addEventListener('click', e => {
+    if (e.target.id !== 'tog') return;
+    const all = [...$('dbody').querySelectorAll('details.more')];
+    const op = !all.every(d => d.open); all.forEach(d => d.open = op); syncTog();
+  });
+  $('dbody').addEventListener('toggle', syncTog, true);
+
+  // ───── iOS 式推入／返回動畫 ─────
+  const page = $('page'), detail = $('detail'), dim = $('dim');
+  const W = () => window.innerWidth;
+  const EASE = 'cubic-bezier(.2,.8,.2,1)';
+  let isOpenView = false, animTimer = 0;
+  // p = 0：內容頁完全蓋住；p = 1：內容頁完全移開
+  function setP(p, ms){
+    const tr = ms ? `transform ${ms}ms ${EASE}, opacity ${ms}ms ${EASE}` : 'none';
+    [detail, page, dim].forEach(el => el.style.transition = tr);
+    detail.style.transform = `translate3d(${p * W()}px,0,0)`;
+    page.style.transform = `translate3d(${-0.3 * W() * (1 - p)}px,0,0)`;
+    dim.style.opacity = String(0.18 * (1 - p));
+  }
+  function openView(it, anim){
+    clearTimeout(animTimer);
+    renderDetail(it);
+    detail.scrollTop = 0;
+    detail.classList.add('on'); detail.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('detail');
+    isOpenView = true;
+    if (anim){ setP(1); detail.offsetWidth; setP(0, 340); }
+    else setP(0);
+  }
+  function closeView(anim, fromP){
+    if (!isOpenView) return;
+    isOpenView = false;
+    const finish = () => {
+      detail.classList.remove('on'); detail.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('detail');
+      [detail, page, dim].forEach(el => { el.style.transition = 'none'; });
+      page.style.transform = ''; dim.style.opacity = '0'; detail.style.transform = '';
+      cur = null;
+    };
+    clearTimeout(animTimer);
+    if (anim){
+      const ms = Math.round(120 + 220 * (1 - (fromP || 0)));
+      setP(1, ms); animTimer = setTimeout(finish, ms + 20);
+    } else finish();
   }
 
-  function route(){
+  // 返回首頁：從清單點進來的用上一頁；直接開連結進來的換成首頁
+  let fromList = false, selfNav = false, clickNav = false;
+  function leaveHistory(){
+    selfNav = true;
+    if (fromList){ fromList = false; history.back(); }
+    else { history.replaceState(null, '', location.pathname + location.search); selfNav = false; }
+  }
+  function goHome(fromP){ closeView(true, fromP); leaveHistory(); }
+  $('back').addEventListener('click', () => goHome(0));
+
+  const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  function route(initial){
     const id = decodeURIComponent(location.hash.slice(1));
     const it = ITEMS.find(x => x.id === id);
-    if (it) renderDetail(it); else renderList();
+    if (it){ fromList = clickNav; clickNav = false; if (!isOpenView || cur !== it) openView(it, !initial); }
+    else if (isOpenView){
+      // Safari 自己的返回手勢已有動畫，就直接關；主畫面 App 或返回鍵則播動畫
+      closeView(!selfNav && standalone, 0);
+    }
+    selfNav = false;
   }
+
+  // ───── 從左往右滑返回（跟著手指移動、看得到底下的清單）─────
+  let sx = 0, sy = 0, dx = 0, tracking = false, decided = false, samples = [];
+  detail.addEventListener('touchstart', e => {
+    if (!isOpenView || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (!standalone && t.clientX < 24) return; // 讓 Safari 自己的邊緣返回手勢處理
+    if (e.target.closest('input,select,textarea')) return;
+    sx = t.clientX; sy = t.clientY; dx = 0; tracking = true; decided = false;
+    samples = [{ x: t.clientX, t: e.timeStamp }];
+  }, { passive: true });
+  detail.addEventListener('touchmove', e => {
+    if (!tracking) return;
+    const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+    if (!decided){
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      decided = true;
+      if (mx <= 0 || Math.abs(my) > Math.abs(mx)) { tracking = false; return; }
+      clearTimeout(animTimer);
+    }
+    dx = Math.max(0, mx);
+    setP(Math.min(dx / W(), 1));
+    samples.push({ x: t.clientX, t: e.timeStamp });
+    if (samples.length > 6) samples.shift();
+  }, { passive: true });
+  function endSwipe(e){
+    if (!tracking) return; tracking = false;
+    if (!decided) return;
+    const now = e.timeStamp;
+    const recent = samples.filter(s => now - s.t < 100);
+    let v = 0; // 往右速度 px/ms
+    if (recent.length >= 2){ const a = recent[0], b = recent[recent.length - 1]; v = (b.x - a.x) / Math.max(1, b.t - a.t); }
+    const p = Math.min(dx / W(), 1);
+    const go = v > 0.35 || (p > 0.45 && v > -0.2);
+    if (go) goHome(p);
+    else setP(0, Math.round(160 + 140 * p));
+  }
+  detail.addEventListener('touchend', endSwipe);
+  detail.addEventListener('touchcancel', endSwipe);
 
   $('cats').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -1295,66 +1433,20 @@ ITEMS.forEach(it => {
   });
   $('main').addEventListener('click', e => {
     const b = e.target.closest('.item'); if (!b) return;
-    fromList = true; location.hash = b.dataset.id;
+    clickNav = true; location.hash = b.dataset.id;
   });
   $('q').addEventListener('input', () => {
     state.q = $('q').value; $('qx').style.display = state.q ? 'block' : 'none'; renderList();
   });
   $('qx').addEventListener('click', () => { $('q').value = ''; state.q = ''; $('qx').style.display = 'none'; renderList(); $('q').focus(); });
-  ['kg', 'age', 'ageU'].forEach(id => $(id).addEventListener('input', () => { readPt(); route(); }));
-  $('clr').addEventListener('click', () => { $('kg').value = ''; $('age').value = ''; state.tbsa = null; readPt(); route(); });
-  // 返回首頁：從清單點進來的就用上一頁，直接開連結進來的就換成首頁
-  let fromList = false;
-  function goHome(){
-    if (fromList){ fromList = false; history.back(); }
-    else { history.replaceState(null, '', location.pathname + location.search); route(); }
-  }
-  $('back').addEventListener('click', goHome);
-
-  // 從左往右滑返回首頁（像 iPhone Safari）
-  const main = $('main');
-  let sx = 0, sy = 0, dx = 0, tracking = false, decided = false;
-  const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  main.addEventListener('touchstart', e => {
-    if (!document.body.classList.contains('detail') || e.touches.length !== 1) return;
-    const t = e.touches[0];
-    // 一般 Safari 從最左邊滑是瀏覽器自己的返回，讓它處理
-    if (!standalone && t.clientX < 24) return;
-    if (e.target.closest('input,select,textarea')) return;
-    sx = t.clientX; sy = t.clientY; dx = 0; tracking = true; decided = false;
-  }, { passive: true });
-  main.addEventListener('touchmove', e => {
-    if (!tracking) return;
-    const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
-    if (!decided){
-      if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
-      decided = true;
-      if (mx <= 0 || Math.abs(my) > Math.abs(mx)) { tracking = false; return; }
-      main.style.transition = 'none';
-    }
-    dx = Math.max(0, mx);
-    main.style.transform = `translateX(${dx}px)`;
-    main.style.opacity = String(1 - Math.min(dx / innerWidth, 1) * 0.5);
-  }, { passive: true });
-  const endSwipe = () => {
-    if (!tracking) return; tracking = false;
-    if (!decided){ return; }
-    const go = dx > Math.min(110, innerWidth * 0.28);
-    main.style.transition = 'transform .18s ease-out, opacity .18s ease-out';
-    if (go){
-      main.style.transform = `translateX(${innerWidth}px)`; main.style.opacity = '0';
-      setTimeout(() => { main.style.transition = 'none'; main.style.transform = ''; main.style.opacity = ''; goHome(); }, 170);
-    } else { main.style.transform = ''; main.style.opacity = ''; }
-  };
-  main.addEventListener('touchend', endSwipe);
-  main.addEventListener('touchcancel', endSwipe);
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => route(false));
+  window.addEventListener('resize', () => { if (isOpenView) setP(0); });
 
   $('foot').innerHTML = '依據：桃園市政府緊急傷病患救護作業程序手冊（113年修正核定，114年2月版）<br>'
     + '黃框為原給藥卡內容或與舊卡差異。本頁為查詢輔助，處置以手冊原文及線上醫療指導為準。<br>'
     + '體重、年齡不會儲存，重新開啟即清空。';
 
-  renderCats(); route();
+  renderCats(); renderList(); route(true);
   if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
 })();
 </script>
